@@ -8,11 +8,11 @@
 const KACHIX_CONFIG = {
   clanName: "KachiX",
   clanTag: "[KX]",
-  primaryDomain: "kachix.gg",
+  primaryDomain: "kachix.pages.dev",
   season: "SEASON 2026",
   discordInvite: "https://discord.gg/kachix",
   robloxGroup: "https://www.roblox.com/groups/34892019/KachiX-Official",
-  tryoutWebhookUrl: "" // Paste your Discord #tryouts webhook URL here to receive real-time applicant cards
+  tryoutEndpoint: "/api/tryout"
 };
 
 // Verified Main Roster Data
@@ -221,7 +221,9 @@ function renderRoster() {
     // Pass 2 Resolution: Intentional Empty State Card
     rosterGrid.innerHTML = `
       <div class="glass-panel empty-state-card">
-        <div class="empty-icon" aria-hidden="true">✕</div>
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </div>
         <h3 class="empty-title">No Duelist Found</h3>
         <p class="empty-desc">
           No verified active roster member matches "<strong>${escapeHtml(currentSearch)}</strong>" in the selected division.
@@ -341,7 +343,7 @@ function attachCopyListeners() {
         
         // Visual toggle
         const originalContent = btn.innerHTML;
-        btn.innerHTML = `<span>✓ Copied!</span>`;
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Copied!</span>`;
         btn.style.borderColor = "var(--color-brand-crimson)";
         btn.style.color = "var(--color-brand-crimson)";
 
@@ -481,7 +483,7 @@ function sanitizeForDiscord(str, maxLen = 500) {
 // Scrollspy Active Tab Highlighting
 function setupScrollspy() {
   const navLinks = document.querySelectorAll(".nav-link, .mobile-nav-link");
-  const sectionIds = ["clan-hub", "roster", "leadership", "tryouts"];
+  const sectionIds = ["clan-hub", "about", "roster", "leadership", "tryouts"];
   const sections = sectionIds
     .map(id => document.getElementById(id))
     .filter(Boolean);
@@ -567,9 +569,9 @@ function setupShrineHUD() {
 
 // Interactive Mouse Spotlight, 3D Dynamic Card Tilt & Tab Physics
 function setupCardSpotlights() {
-  // Cards delegation (Player Cards, Hub Cards, Glass Panels)
+  // Interactive Player Cards delegation
   document.addEventListener("mousemove", (e) => {
-    const card = e.target.closest?.(".glass-panel, .player-card, .tryouts-form-card, .stat-card, .match-card, .hub-card");
+    const card = e.target.closest?.(".player-card");
     if (card) {
       const rect = card.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -600,7 +602,7 @@ function setupCardSpotlights() {
 
   // Reset transforms on mouseout
   document.addEventListener("mouseout", (e) => {
-    const card = e.target.closest?.(".glass-panel, .player-card, .tryouts-form-card, .stat-card, .match-card, .hub-card");
+    const card = e.target.closest?.(".player-card");
     if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
       card.style.setProperty("--tilt-x", "0deg");
       card.style.setProperty("--tilt-y", "0deg");
@@ -613,8 +615,7 @@ function setupCardSpotlights() {
   });
 }
 
-// Inline Tryout Application Handler (Image 3 Spec)
-// Tryouts Form Handler (Direct Discord Webhook + Live Ticket Fallback)
+// Tryouts Form Handler (Serverless /api/tryout + Discord Ticket Fallback)
 function setupInlineTryoutForm() {
   const form = document.getElementById("inlineTryoutForm");
   if (!form) return;
@@ -629,6 +630,7 @@ function setupInlineTryoutForm() {
     const discord = document.getElementById("tryoutDiscord")?.value.trim();
     const role = document.getElementById("tryoutRole")?.value;
     const exp = document.getElementById("tryoutExp")?.value.trim();
+    const website = document.getElementById("tryoutWebsite")?.value || "";
 
     if (!roblox || !discord || !role || !exp) {
       showToast("Please complete all audition fields.");
@@ -640,52 +642,51 @@ function setupInlineTryoutForm() {
     const now = Date.now();
     if (lastSubmitted && (now - lastSubmitted) < COOLDOWN_MS) {
       const remainingMin = Math.ceil((COOLDOWN_MS - (now - lastSubmitted)) / 60000);
-      showToast(`⚠️ Audition on cooldown. Please wait ${remainingMin}m before submitting again.`);
+      showToast(`Audition on cooldown. Please wait ${remainingMin}m before submitting again.`);
       return;
     }
 
-    const originalBtnText = submitBtn ? submitBtn.textContent : "SUBMIT AUDITION";
+    const originalBtnHTML = submitBtn ? submitBtn.innerHTML : "Submit Application";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = "TRANSMITTING TO CLAN STAFF...";
     }
 
-    // Sanitize user inputs before webhook dispatch
     const cleanRoblox = sanitizeForDiscord(roblox, 25);
-    const cleanDiscord = sanitizeForDiscord(discord, 35);
-    const cleanRole = sanitizeForDiscord(role, 50);
-    const cleanExp = sanitizeForDiscord(exp, 1000);
+    let delivered = false;
 
-    // Direct Discord Webhook Dispatch (Works across Netlify, Cloudflare Pages, and Localhost)
-    if (KACHIX_CONFIG.tryoutWebhookUrl && KACHIX_CONFIG.tryoutWebhookUrl.startsWith("https://discord.com/api/webhooks/")) {
-      try {
-        const payload = {
-          content: "⚔️ **New KachiX Clan Tryout Audition Received**",
-          embeds: [
-            {
-              title: `Applicant: ${cleanRoblox}`,
-              description: `A new duelist has submitted an audition through the official portal.`,
-              color: 0xef233c,
-              fields: [
-                { name: "Roblox Username", value: `[${cleanRoblox}](https://www.roblox.com/users/profile?username=${encodeURIComponent(cleanRoblox)})`, inline: true },
-                { name: "Discord Tag", value: cleanDiscord, inline: true },
-                { name: "Primary Division / Role", value: cleanRole, inline: false },
-                { name: "Competitive History & Clips", value: cleanExp, inline: false }
-              ],
-              footer: { text: "KachiX Esports Portal // Season 2026", icon_url: "https://kachixofficial.netlify.app/assets/kachix-logo.png" },
-              timestamp: new Date().toISOString()
-            }
-          ]
-        };
+    try {
+      const res = await fetch(KACHIX_CONFIG.tryoutEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roblox, discord, role, exp, website })
+      });
 
-        await fetch(KACHIX_CONFIG.tryoutWebhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        console.warn("Discord Webhook transmission notice:", err);
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 429) {
+        showToast(data.error || "Audition on cooldown. Please wait before submitting again.");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHTML;
+        }
+        return;
       }
+
+      if (res.status === 400 || res.status === 403) {
+        showToast(data.error || "Please check your audition details and try again.");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHTML;
+        }
+        return;
+      }
+
+      if (res.ok && data.ok) {
+        delivered = true;
+      }
+    } catch (err) {
+      console.warn("Tryout API notice:", err);
     }
 
     // Record submission timestamp for client-side rate limit
@@ -693,11 +694,15 @@ function setupInlineTryoutForm() {
 
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = originalBtnText;
+      submitBtn.innerHTML = originalBtnHTML;
     }
 
-    showToast(`Application Logged for ${cleanRoblox}! Check Discord for 1v1 scrim ticket.`);
-    
+    showToast(
+      delivered
+        ? `Application logged for ${cleanRoblox}! Check Discord for your 1v1 scrim ticket.`
+        : `Application prepared for ${cleanRoblox}. Opening Discord to finish your scrim ticket.`
+    );
+
     // Open Discord ticket hand-off in new tab with reverse tabnabbing defense
     setTimeout(() => {
       window.open(KACHIX_CONFIG.discordInvite, "_blank", "noopener,noreferrer");
@@ -821,6 +826,18 @@ function setupCommandPalette() {
   const navTrigger = document.getElementById("navSearchTrigger");
   if (!palette || !input || !resultsContainer) return;
 
+  // Monochrome SVG Icons for Command Palette (no emojis)
+  const CMD_ICONS = {
+    duelist: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path><path d="m13 19 6 2 2-6-4-4"></path><path d="M9.5 6.5 21 18v3h-3L6.5 9.5"></path></svg>`,
+    shield: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
+    bolt: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
+    target: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>`,
+    flame: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
+    apply: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`,
+    discord: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+    hub: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`
+  };
+
   // Build searchable index of items
   const items = [
     // Roster Duelists
@@ -829,7 +846,7 @@ function setupCommandPalette() {
       title: p.name,
       subtitle: `${p.role} // [KX] ${p.division}`,
       badge: `KD ${p.kd}`,
-      icon: "⚔️",
+      icon: CMD_ICONS.duelist,
       action: () => {
         const tabBtn = document.querySelector(`.pill-btn[data-division="${p.division}"]`);
         if (tabBtn) tabBtn.click();
@@ -849,7 +866,7 @@ function setupCommandPalette() {
       title: "BedWars Division",
       subtitle: "Verified 5v5 Tournament Roster",
       badge: "DIV",
-      icon: "🛡️",
+      icon: CMD_ICONS.shield,
       action: () => {
         document.querySelector('.pill-btn[data-division="BedWars"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
@@ -860,7 +877,7 @@ function setupCommandPalette() {
       title: "Blox Fruits Division",
       subtitle: "30M Bounty Duelists & Frontline",
       badge: "DIV",
-      icon: "⚡",
+      icon: CMD_ICONS.bolt,
       action: () => {
         document.querySelector('.pill-btn[data-division="Blox Fruits"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
@@ -871,7 +888,7 @@ function setupCommandPalette() {
       title: "Blade Ball Division",
       subtitle: "Top 50 Global Infinity Ball Masters",
       badge: "DIV",
-      icon: "🎯",
+      icon: CMD_ICONS.target,
       action: () => {
         document.querySelector('.pill-btn[data-division="Blade Ball"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
@@ -882,7 +899,7 @@ function setupCommandPalette() {
       title: "The Strongest Battlegrounds (TSB)",
       subtitle: "Diamond Tier Garou & Saitama Specialists",
       badge: "DIV",
-      icon: "💥",
+      icon: CMD_ICONS.flame,
       action: () => {
         document.querySelector('.pill-btn[data-division="TSB"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
@@ -894,7 +911,7 @@ function setupCommandPalette() {
       title: "Submit Tryouts Audition",
       subtitle: "Official Candidate Application Terminal",
       badge: "APPLY",
-      icon: "📝",
+      icon: CMD_ICONS.apply,
       action: () => {
         document.getElementById("tryouts")?.scrollIntoView({ behavior: "smooth" });
         document.getElementById("tryoutRoblox")?.focus();
@@ -905,7 +922,7 @@ function setupCommandPalette() {
       title: "Join Official Discord",
       subtitle: "discord.gg/kachix // Scrim Hub",
       badge: "LINK",
-      icon: "💬",
+      icon: CMD_ICONS.discord,
       action: () => {
         window.open("https://discord.gg/kachix", "_blank", "noopener,noreferrer");
       }
@@ -915,7 +932,7 @@ function setupCommandPalette() {
       title: "Clan Intelligence & Operations",
       subtitle: "Roblox Group HQ & War Room Scrims",
       badge: "HUB",
-      icon: "📊",
+      icon: CMD_ICONS.hub,
       action: () => {
         document.getElementById("clan-hub")?.scrollIntoView({ behavior: "smooth" });
       }

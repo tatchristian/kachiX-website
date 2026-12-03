@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kachixofficial.netlify.app/sitemap.xml
+Sitemap: https://kachix.pages.dev/sitemap.xml

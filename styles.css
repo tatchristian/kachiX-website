@@ -2316,6 +2316,7 @@ body.wallpaper-mode .shrine-hud-widget {
 
 /* ==========================================================================
    DYNAMIC MOUSE SPOTLIGHT, 3D TILT & SMOOTH MULTI-LAYER SPARKLES
+   Scoped to interactive .player-card items; static info cards stay calm.
    ========================================================================== */
 .glass-panel, .player-card, .tryouts-form-card, .stat-card, .match-card, .hub-card {
   --mouse-x: 50%;
@@ -2332,7 +2333,12 @@ body.wallpaper-mode .shrine-hud-widget {
   will-change: transform;
 }
 
-.glass-panel:hover, .player-card:hover, .tryouts-form-card:hover, .stat-card:hover, .match-card:hover, .hub-card:hover {
+.glass-panel:hover, .tryouts-form-card:hover, .stat-card:hover, .match-card:hover, .hub-card:hover {
+  border-color: rgba(239, 35, 60, 0.35) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72) !important;
+}
+
+.player-card:hover {
   border-color: rgba(239, 35, 60, 0.7) !important;
   /* Crisp 12px perimeter halo - strictly bounded to card size */
   box-shadow: 0 0 14px rgba(239, 35, 60, 0.32), 0 12px 30px rgba(0, 0, 0, 0.78), inset 0 0 10px rgba(239, 35, 60, 0.08) !important;
@@ -2342,8 +2348,8 @@ body.wallpaper-mode .shrine-hud-widget {
   background: radial-gradient(320px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), #1c080d 0%, #0d0d12 70%) !important;
 }
 
-/* Layer A: Smooth Drifting Diamond Sparkles (1.9s loop) */
-.glass-panel::before, .player-card::before, .tryouts-form-card::before, .stat-card::before, .match-card::before, .hub-card::before {
+/* Layer A: Smooth Drifting Diamond Sparkles (interactive player cards only) */
+.player-card::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2361,8 +2367,8 @@ body.wallpaper-mode .shrine-hud-widget {
   z-index: 2;
 }
 
-/* Layer B: Offset Floating Staggered Sparkles (2.7s loop) */
-.glass-panel::after, .player-card::after, .tryouts-form-card::after, .stat-card::after, .match-card::after, .hub-card::after {
+/* Layer B: Offset Floating Staggered Sparkles (interactive player cards only) */
+.player-card::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -2379,12 +2385,12 @@ body.wallpaper-mode .shrine-hud-widget {
   z-index: 2;
 }
 
-.glass-panel:hover::before, .player-card:hover::before, .tryouts-form-card:hover::before, .stat-card:hover::before, .match-card:hover::before, .hub-card:hover::before {
+.player-card:hover::before {
   opacity: 1 !important;
   animation: fireworkSparkA 48s ease-in-out infinite alternate !important;
 }
 
-.glass-panel:hover::after, .player-card:hover::after, .tryouts-form-card:hover::after, .stat-card:hover::after, .match-card:hover::after, .hub-card:hover::after {
+.player-card:hover::after {
   opacity: 1 !important;
   animation: fireworkSparkB 62s ease-in-out infinite alternate !important;
 }
@@ -4195,5 +4201,76 @@ body:not(.dev-env) .nav-wallpaper-btn,
 body:not(.dev-env) .shrine-hud-widget,
 body:not(.dev-env) .wallpaper-restore-pill {
   display: none !important;
+}
+
+/* ==========================================
+   EXTRACTED SECTION & SECURITY CLASSES
+   ========================================== */
+.section-about {
+  padding: 40px 20px 0;
+}
+
+.about-card {
+  padding: 28px 32px;
+  border-left: 3px solid var(--color-brand-crimson);
+  background: rgba(13, 13, 18, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+}
+
+.about-title {
+  font-size: 1.5rem;
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.about-body {
+  color: #e2e8f0;
+  line-height: 1.7;
+  font-size: 0.9375rem;
+  max-width: 900px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.section-roster {
+  padding: 60px 20px 90px;
+}
+
+.section-leadership {
+  padding: 40px 20px 80px;
+}
+
+.footer-col-title {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.footer-col-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.footer-server-regions {
+  font-family: var(--font-mono);
+}
+
+/* Anti-bot Honeypot Field (invisible to humans, traps automated bots) */
+.hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
