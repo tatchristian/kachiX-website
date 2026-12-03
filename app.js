@@ -1,0 +1,1050 @@
+/**
+ * KACHIX OFFICIAL PORTAL — JAVASCRIPT APPLICATION
+ * Handles dynamic roster rendering, division filtering, live search,
+ * clipboard copy feedback, modal state workflows, and tournament countdowns.
+ */
+
+// Clan Configuration
+const KACHIX_CONFIG = {
+  clanName: "KachiX",
+  clanTag: "[KX]",
+  primaryDomain: "kachix.gg",
+  season: "SEASON 2026",
+  discordInvite: "https://discord.gg/kachix",
+  robloxGroup: "https://www.roblox.com/groups/34892019/KachiX-Official",
+  tryoutWebhookUrl: "" // Paste your Discord #tryouts webhook URL here to receive real-time applicant cards
+};
+
+// Verified Main Roster Data
+const ROSTER_DATA = [
+  {
+    id: "156089121",
+    name: "Kachi",
+    role: "Sovereign // Founder & Head IGL",
+    division: "BedWars",
+    discord: "@KachiSovereign",
+    kd: "4.82",
+    winRate: "96.4%",
+    weapon: "Void Katana",
+    badge: "Seed #1",
+    isLeader: true
+  },
+  {
+    id: "289410523",
+    name: "Vexen",
+    role: "Vanguard // Co-Leader & Entry",
+    division: "BedWars",
+    discord: "@VexenNoir",
+    kd: "4.15",
+    winRate: "94.8%",
+    weapon: "Dagger + Crossbow",
+    badge: "Tier 1 Entry",
+    isLeader: true
+  },
+  {
+    id: "412098734",
+    name: "Akari",
+    role: "Crimson Blade // Frontline Anchor",
+    division: "Blox Fruits",
+    discord: "@AkariLycoris",
+    kd: "3.90",
+    winRate: "92.1%",
+    weapon: "Triple Yoru",
+    badge: "30M Bounty",
+    isLeader: false
+  },
+  {
+    id: "539104812",
+    name: "Shinji",
+    role: "Vanguard // Flank & Disruptor",
+    division: "Blade Ball",
+    discord: "@ShinjiZeroKX",
+    kd: "3.75",
+    winRate: "91.5%",
+    weapon: "Infinity Ball",
+    badge: "Top 50 Global",
+    isLeader: false
+  },
+  {
+    id: "678321904",
+    name: "Ryujin",
+    role: "Striker // Duelist Specialist",
+    division: "TSB",
+    discord: "@RyujinSlayerKX",
+    kd: "4.20",
+    winRate: "95.0%",
+    weapon: "Garou / Saitama",
+    badge: "Diamond Duelist",
+    isLeader: false
+  },
+  {
+    id: "719283741",
+    name: "Seraph",
+    role: "Main Roster // Mid-Range Support",
+    division: "BedWars",
+    discord: "@SeraphimKX",
+    kd: "3.64",
+    winRate: "89.8%",
+    weapon: "Tactical Bow",
+    badge: "Master Anchor",
+    isLeader: false
+  },
+  {
+    id: "834920112",
+    name: "Kaito",
+    role: "Vanguard // Precision Sniper",
+    division: "Blox Fruits",
+    discord: "@KaitoVanguard",
+    kd: "3.88",
+    winRate: "93.4%",
+    weapon: "Soul Guitar",
+    badge: "Precision Lead",
+    isLeader: false
+  },
+  {
+    id: "912049823",
+    name: "Nyxia",
+    role: "Crimson Blade // Assassin Class",
+    division: "TSB",
+    discord: "@NyxiaCrimson",
+    kd: "4.05",
+    winRate: "94.0%",
+    weapon: "Atomic Slash",
+    badge: "Elite Slayer",
+    isLeader: false
+  },
+  {
+    id: "984312098",
+    name: "Zedric",
+    role: "Media Lead // Tournament Striker",
+    division: "Blade Ball",
+    discord: "@ZedricClips",
+    kd: "3.55",
+    winRate: "88.9%",
+    weapon: "Rapture Blade",
+    badge: "Grandmaster",
+    isLeader: false
+  }
+];
+
+// App State
+let currentDivision = "all";
+let currentSearch = "";
+
+// Initialize Application
+document.addEventListener("DOMContentLoaded", () => {
+  renderRoster();
+  renderLeadership();
+  setupEventListeners();
+});
+
+// Stylized Roblox Duelist Avatar Generator (Pass 6 Spec: Distinct per player, zero repetitive logos)
+function getDuelistAvatarHtml(player) {
+  const initials = player.name.slice(0, 2).toUpperCase();
+  
+  // Tactical visor and accent colors customized per competitive division
+  const divisionAccents = {
+    "BedWars": { stroke: "#ef233c", visor: "#ff4d6d", glow: "rgba(239, 35, 60, 0.5)" },
+    "Blox Fruits": { stroke: "#ff5964", visor: "#ff8fa3", glow: "rgba(255, 89, 100, 0.5)" },
+    "Blade Ball": { stroke: "#e63946", visor: "#ff758f", glow: "rgba(230, 57, 70, 0.5)" },
+    "TSB": { stroke: "#d90429", visor: "#ff4d6d", glow: "rgba(217, 4, 41, 0.5)" }
+  };
+  
+  const accent = divisionAccents[player.division] || divisionAccents["BedWars"];
+  
+  return `
+    <div class="avatar-duelist-box">
+      <svg class="player-avatar-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${escapeHtml(player.name)} avatar">
+        <!-- Roblox Classic Blocky Torso -->
+        <rect x="25" y="52" width="50" height="46" rx="3" fill="url(#rblxTorso)" stroke="${accent.stroke}" stroke-width="1.6" />
+        <!-- Clan Chest Insignia -->
+        <line x1="36" y1="58" x2="64" y2="58" stroke="${accent.visor}" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+        <line x1="42" y1="64" x2="58" y2="64" stroke="${accent.visor}" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+        <!-- Head Stud (Roblox Classic Cylinder) -->
+        <rect x="42" y="10" width="16" height="7" rx="2" fill="#1b0306" stroke="${accent.stroke}" stroke-width="1.2" />
+        <!-- Head Block -->
+        <rect x="33" y="16" width="34" height="33" rx="4" fill="url(#rblxHead)" stroke="${accent.stroke}" stroke-width="1.6" />
+        <!-- Tactical Duelist Visor & Twin Eye Apertures -->
+        <rect x="37" y="27" width="26" height="7" rx="2" fill="${accent.visor}" opacity="0.92" style="filter: drop-shadow(0 0 4px ${accent.glow});" />
+        <rect x="40" y="28" width="7" height="5" rx="1" fill="#ffffff" opacity="0.9" />
+        <rect x="53" y="28" width="7" height="5" rx="1" fill="#ffffff" opacity="0.9" />
+      </svg>
+      <span class="avatar-initials-pill">${initials}</span>
+    </div>
+  `;
+}
+
+// Stylized Leadership Avatar Generator (Founder & Co-Leader Special Grade)
+function getLeaderAvatarHtml(player) {
+  const initials = player.name.slice(0, 2).toUpperCase();
+  return `
+    <div class="avatar-duelist-box leader-avatar-box">
+      <svg class="player-avatar-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${escapeHtml(player.name)} avatar">
+        <!-- Sovereign Clan Crest Crown -->
+        <path d="M28 16 L38 5 L50 13 L62 5 L72 16 Z" fill="#ef233c" stroke="#ff4d6d" stroke-width="1.4" />
+        <!-- Roblox Classic Blocky Torso -->
+        <rect x="23" y="52" width="54" height="46" rx="3" fill="url(#rblxTorso)" stroke="#ef233c" stroke-width="2.2" />
+        <!-- Sovereign Executive Chest Chevron -->
+        <polygon points="50,56 40,72 60,72" fill="#ef233c" opacity="0.85" />
+        <!-- Head Stud -->
+        <rect x="41" y="9" width="18" height="8" rx="2" fill="#2d050c" stroke="#ef233c" stroke-width="1.5" />
+        <!-- Head Block -->
+        <rect x="31" y="16" width="38" height="33" rx="4" fill="url(#rblxHead)" stroke="#ef233c" stroke-width="2.2" />
+        <!-- Command Visor -->
+        <rect x="35" y="27" width="30" height="8" rx="2" fill="#ef233c" style="filter: drop-shadow(0 0 6px rgba(239, 35, 60, 0.8));" />
+        <rect x="38" y="28" width="8" height="6" rx="1.5" fill="#ffffff" />
+        <rect x="54" y="28" width="8" height="6" rx="1.5" fill="#ffffff" />
+      </svg>
+      <span class="avatar-initials-pill leader-pill">${initials}</span>
+    </div>
+  `;
+}
+
+// Render Roster with Dynamic Filtering & Empty State (Pass 1 & Pass 2 Resolution)
+function renderRoster() {
+  const rosterGrid = document.getElementById("rosterGrid");
+  if (!rosterGrid) return;
+
+  const filtered = ROSTER_DATA.filter(player => {
+    const matchesDivision = currentDivision === "all" || player.division.toLowerCase() === currentDivision.toLowerCase();
+    const query = currentSearch.toLowerCase().trim();
+    const matchesSearch = !query || 
+      player.name.toLowerCase().includes(query) ||
+      player.role.toLowerCase().includes(query) ||
+      player.id.includes(query) ||
+      player.division.toLowerCase().includes(query);
+
+    return matchesDivision && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    // Pass 2 Resolution: Intentional Empty State Card
+    rosterGrid.innerHTML = `
+      <div class="glass-panel empty-state-card">
+        <div class="empty-icon" aria-hidden="true">✕</div>
+        <h3 class="empty-title">No Duelist Found</h3>
+        <p class="empty-desc">
+          No verified active roster member matches "<strong>${escapeHtml(currentSearch)}</strong>" in the selected division.
+        </p>
+        <div class="empty-actions">
+          <button class="btn btn-secondary-glass" id="resetSearchBtn">
+            <span>Clear Search</span>
+          </button>
+          <button class="btn btn-primary-glow" id="emptyTryoutsBtn">
+            <span>Apply for Tryouts</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("resetSearchBtn")?.addEventListener("click", () => {
+      document.getElementById("rosterSearch").value = "";
+      currentSearch = "";
+      renderRoster();
+    });
+
+    document.getElementById("emptyTryoutsBtn")?.addEventListener("click", () => {
+      document.getElementById("tryouts")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("tryoutRoblox")?.focus();
+    });
+
+    return;
+  }
+
+  rosterGrid.innerHTML = filtered.map((player, idx) => `
+    <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" style="animation-delay: ${idx * 65}ms;">
+      <div class="card-top">
+        <div class="avatar-wrapper">
+          ${getDuelistAvatarHtml(player)}
+        </div>
+        <div class="player-meta">
+          <h3 class="player-name">${escapeHtml(player.name)}</h3>
+          <span class="player-role">${escapeHtml(player.role)}</span>
+          <span class="player-division-tag">[KX] ${escapeHtml(player.division)} Division</span>
+        </div>
+      </div>
+
+      <div class="duelist-spec-bar">
+        <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
+        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
+        <span class="spec-badge">${escapeHtml(player.weapon || 'Main')} // ${escapeHtml(player.badge || 'Elite')}</span>
+      </div>
+
+      <div class="card-bottom">
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${player.name}'s Discord handle: ${player.discord}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+          <span>${escapeHtml(player.discord)}</span>
+        </button>
+
+        <a href="https://www.roblox.com/users/${player.id}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${player.name}'s official Roblox profile">
+          <span class="sr-only">View ${escapeHtml(player.name)}'s official Roblox profile</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+        </a>
+      </div>
+    </article>
+  `).join("");
+
+  attachCopyListeners();
+}
+
+// Render Leadership Section
+function renderLeadership() {
+  const leadershipGrid = document.getElementById("leadershipGrid");
+  if (!leadershipGrid) return;
+
+  const leaders = ROSTER_DATA.filter(p => p.isLeader);
+
+  leadershipGrid.innerHTML = leaders.map((player, idx) => `
+    <article class="glass-panel player-card card-cascade" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
+      <div class="card-top">
+        <div class="avatar-wrapper" style="width: 60px; height: 60px; border-color: var(--color-brand-crimson);">
+          ${getLeaderAvatarHtml(player)}
+        </div>
+        <div class="player-meta">
+          <h3 class="player-name">${escapeHtml(player.name)}</h3>
+          <span class="player-role" style="font-weight: 800;">${escapeHtml(player.role)}</span>
+          <span class="player-division-tag">Executive Command // All Divisions</span>
+        </div>
+      </div>
+
+      <div class="duelist-spec-bar" style="border-left-color: #ef233c;">
+        <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
+        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
+        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(player.weapon || 'Lead')} // ${escapeHtml(player.badge || 'Executive')}</span>
+      </div>
+
+      <div class="card-bottom">
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${player.name}'s Discord handle">
+          <span>${escapeHtml(player.discord)}</span>
+        </button>
+        <a href="https://www.roblox.com/users/${player.id}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${player.name}'s Roblox profile">
+          <span class="sr-only">View ${escapeHtml(player.name)}'s Roblox profile</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+        </a>
+      </div>
+    </article>
+  `).join("");
+
+  attachCopyListeners();
+}
+
+// Copy to Clipboard Feedback (Pass 6 A11y Requirement)
+function attachCopyListeners() {
+  document.querySelectorAll(".copy-discord-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const handle = btn.getAttribute("data-discord");
+      if (!handle) return;
+
+      try {
+        await navigator.clipboard.writeText(handle);
+        showToast(`Copied ${handle} to clipboard!`);
+        
+        // Visual toggle
+        const originalContent = btn.innerHTML;
+        btn.innerHTML = `<span>✓ Copied!</span>`;
+        btn.style.borderColor = "var(--color-brand-crimson)";
+        btn.style.color = "var(--color-brand-crimson)";
+
+        setTimeout(() => {
+          btn.innerHTML = originalContent;
+          btn.style.borderColor = "";
+          btn.style.color = "";
+        }, 1800);
+      } catch (err) {
+        showToast(`Discord: ${handle}`);
+      }
+    });
+  });
+}
+
+// Toast Feedback Notification
+function showToast(message) {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.setAttribute("role", "status");
+  toast.innerHTML = `<span>[KX]</span><span>${escapeHtml(message)}</span>`;
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(10px)";
+    toast.style.transition = "all 0.25s ease";
+    setTimeout(() => toast.remove(), 250);
+  }, 2500);
+}
+
+// Event Listeners Setup
+function setupEventListeners() {
+  // Division Filter Pills
+  document.querySelectorAll(".division-pills .pill-btn").forEach(pill => {
+    pill.addEventListener("click", () => {
+      document.querySelectorAll(".division-pills .pill-btn").forEach(p => {
+        p.classList.remove("active");
+        p.setAttribute("aria-selected", "false");
+      });
+
+      pill.classList.add("active");
+      pill.setAttribute("aria-selected", "true");
+      currentDivision = pill.getAttribute("data-division");
+      renderRoster();
+    });
+  });
+
+  // Search Input Handlers
+  const rosterSearch = document.getElementById("rosterSearch");
+  if (rosterSearch) {
+    rosterSearch.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderRoster();
+    });
+  }
+
+  const navSearch = document.getElementById("navSearchInput");
+  if (navSearch) {
+    navSearch.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      if (rosterSearch) rosterSearch.value = currentSearch;
+      renderRoster();
+      
+      // Auto-scroll to roster if searching from nav
+      if (currentSearch.length === 1) {
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  }
+
+  // Keyboard shortcut: Press '/' to focus search
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      rosterSearch?.focus();
+    }
+  });
+
+  // Mobile Hamburger Toggle
+  const hamburgerBtn = document.getElementById("hamburgerBtn");
+  const mobileDrawer = document.getElementById("mobileDrawer");
+  if (hamburgerBtn && mobileDrawer) {
+    hamburgerBtn.addEventListener("click", () => {
+      const isOpen = mobileDrawer.classList.toggle("open");
+      hamburgerBtn.classList.toggle("active", isOpen);
+      hamburgerBtn.setAttribute("aria-expanded", isOpen);
+    });
+
+    document.querySelectorAll(".mobile-nav-link").forEach(link => {
+      link.addEventListener("click", () => {
+        mobileDrawer.classList.remove("open");
+        hamburgerBtn.classList.remove("active");
+        hamburgerBtn.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  setupCardSpotlights();
+  setupGlobalCursorGlow();
+  setupInlineTryoutForm();
+  setupScrollspy();
+  setupShrineHUD();
+  setupStatCounters();
+  setupCommandPalette();
+}
+
+// Utility: Escape HTML and Attribute context (OWASP A03 / XSS mitigation)
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Utility: Sanitize text for Discord Webhooks (disarms @everyone, @here, role/user pings & link breakout)
+function sanitizeForDiscord(str, maxLen = 500) {
+  if (str === null || str === undefined) return "";
+  let clean = String(str)
+    .replace(/@everyone/gi, "@\u200beveryone")
+    .replace(/@here/gi, "@\u200bhere")
+    .replace(/<@&?\d+>/g, "")
+    .replace(/[\[\]\(\)`]/g, "")
+    .trim();
+  if (clean.length > maxLen) {
+    clean = clean.slice(0, maxLen);
+  }
+  return clean;
+}
+
+// Scrollspy Active Tab Highlighting
+function setupScrollspy() {
+  const navLinks = document.querySelectorAll(".nav-link, .mobile-nav-link");
+  const sectionIds = ["clan-hub", "roster", "leadership", "tryouts"];
+  const sections = sectionIds
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+
+  if (!sections.length || !navLinks.length) return;
+
+  function setActiveLink(targetId) {
+    navLinks.forEach(link => {
+      const href = link.getAttribute("href");
+      if (href === `#${targetId}`) {
+        link.classList.add("active");
+      } else if (href && href.startsWith("#")) {
+        link.classList.remove("active");
+      }
+    });
+  }
+
+  function onScroll() {
+    const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight;
+    const clientHeight = window.innerHeight;
+    const navbarHeight = document.querySelector(".navbar")?.offsetHeight || 70;
+    const triggerPoint = navbarHeight + 110;
+
+    // Clear active highlight when at the hero/top
+    if (scrollY < 180) {
+      navLinks.forEach(link => link.classList.remove("active"));
+      return;
+    }
+
+    // Force active state on bottom section (Tryouts) when scrolled to page end
+    if (clientHeight + scrollY >= scrollHeight - 60) {
+      setActiveLink("tryouts");
+      return;
+    }
+
+    // Reverse check: find lowest section whose top has crossed the trigger line
+    let currentId = null;
+    for (let i = sections.length - 1; i >= 0; i--) {
+      const rect = sections[i].getBoundingClientRect();
+      if (rect.top <= triggerPoint) {
+        currentId = sections[i].id;
+        break;
+      }
+    }
+
+    if (currentId) {
+      setActiveLink(currentId);
+    }
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  // Instant active state on direct link clicks
+  navLinks.forEach(link => {
+    link.addEventListener("click", () => {
+      const targetId = link.getAttribute("href")?.replace("#", "");
+      if (targetId) setActiveLink(targetId);
+    });
+  });
+
+  // Run on initial page load
+  onScroll();
+}
+
+// Floating Shrine Protocol Control HUD (Live vs Static motion & Wallpaper Mode)
+function setupShrineHUD() {
+  // Clean up legacy motion state and ensure live motion parity across all environments
+  try {
+    localStorage.removeItem("kachix_shrine_motion");
+  } catch (_) {}
+
+  const backdrop = document.getElementById("shrineBackdrop");
+  if (backdrop) {
+    backdrop.setAttribute("data-motion", "live");
+  }
+
+  const sceneSvg = document.getElementById("shrineSceneSvg");
+  if (sceneSvg && typeof sceneSvg.unpauseAnimations === "function") {
+    sceneSvg.unpauseAnimations();
+  }
+}
+
+// Interactive Mouse Spotlight, 3D Dynamic Card Tilt & Tab Physics
+function setupCardSpotlights() {
+  // Cards delegation (Player Cards, Hub Cards, Glass Panels)
+  document.addEventListener("mousemove", (e) => {
+    const card = e.target.closest?.(".glass-panel, .player-card, .tryouts-form-card, .stat-card, .match-card, .hub-card");
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mouse-x", `${x}px`);
+      card.style.setProperty("--mouse-y", `${y}px`);
+
+      // 3D Tilt calculation (subtle ±3.2deg)
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const tiltX = ((y - centerY) / centerY) * -3.2;
+      const tiltY = ((x - centerX) / centerX) * 3.2;
+      card.style.setProperty("--tilt-x", `${tiltX.toFixed(2)}deg`);
+      card.style.setProperty("--tilt-y", `${tiltY.toFixed(2)}deg`);
+    }
+
+    // Tabs delegation (.nav-link, .pill-btn, [role="tab"])
+    const tab = e.target.closest?.(".nav-link, .pill-btn, [role='tab']");
+    if (tab) {
+      const rect = tab.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const shiftX = ((x - rect.width / 2) / (rect.width / 2)) * 3;
+      const shiftY = ((y - rect.height / 2) / (rect.height / 2)) * 2;
+      tab.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${(-3.5 + shiftY).toFixed(1)}px, 0) scale(1.04)`;
+    }
+  }, { passive: true });
+
+  // Reset transforms on mouseout
+  document.addEventListener("mouseout", (e) => {
+    const card = e.target.closest?.(".glass-panel, .player-card, .tryouts-form-card, .stat-card, .match-card, .hub-card");
+    if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
+      card.style.setProperty("--tilt-x", "0deg");
+      card.style.setProperty("--tilt-y", "0deg");
+    }
+
+    const tab = e.target.closest?.(".nav-link, .pill-btn, [role='tab']");
+    if (tab && (!e.relatedTarget || !tab.contains(e.relatedTarget))) {
+      tab.style.transform = "";
+    }
+  });
+}
+
+// Inline Tryout Application Handler (Image 3 Spec)
+// Tryouts Form Handler (Direct Discord Webhook + Live Ticket Fallback)
+function setupInlineTryoutForm() {
+  const form = document.getElementById("inlineTryoutForm");
+  if (!form) return;
+
+  const COOLDOWN_KEY = "kachix_tryout_cooldown";
+  const COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes anti-spam cooldown
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const roblox = document.getElementById("tryoutRoblox")?.value.trim();
+    const discord = document.getElementById("tryoutDiscord")?.value.trim();
+    const role = document.getElementById("tryoutRole")?.value;
+    const exp = document.getElementById("tryoutExp")?.value.trim();
+
+    if (!roblox || !discord || !role || !exp) {
+      showToast("Please complete all audition fields.");
+      return;
+    }
+
+    // Rate Limiting Cooldown Check (10-minute lockout against spam flooding)
+    const lastSubmitted = parseInt(localStorage.getItem(COOLDOWN_KEY) || "0", 10);
+    const now = Date.now();
+    if (lastSubmitted && (now - lastSubmitted) < COOLDOWN_MS) {
+      const remainingMin = Math.ceil((COOLDOWN_MS - (now - lastSubmitted)) / 60000);
+      showToast(`⚠️ Audition on cooldown. Please wait ${remainingMin}m before submitting again.`);
+      return;
+    }
+
+    const originalBtnText = submitBtn ? submitBtn.textContent : "SUBMIT AUDITION";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "TRANSMITTING TO CLAN STAFF...";
+    }
+
+    // Sanitize user inputs before webhook dispatch
+    const cleanRoblox = sanitizeForDiscord(roblox, 25);
+    const cleanDiscord = sanitizeForDiscord(discord, 35);
+    const cleanRole = sanitizeForDiscord(role, 50);
+    const cleanExp = sanitizeForDiscord(exp, 1000);
+
+    // Direct Discord Webhook Dispatch (Works across Netlify, Cloudflare Pages, and Localhost)
+    if (KACHIX_CONFIG.tryoutWebhookUrl && KACHIX_CONFIG.tryoutWebhookUrl.startsWith("https://discord.com/api/webhooks/")) {
+      try {
+        const payload = {
+          content: "⚔️ **New KachiX Clan Tryout Audition Received**",
+          embeds: [
+            {
+              title: `Applicant: ${cleanRoblox}`,
+              description: `A new duelist has submitted an audition through the official portal.`,
+              color: 0xef233c,
+              fields: [
+                { name: "Roblox Username", value: `[${cleanRoblox}](https://www.roblox.com/users/profile?username=${encodeURIComponent(cleanRoblox)})`, inline: true },
+                { name: "Discord Tag", value: cleanDiscord, inline: true },
+                { name: "Primary Division / Role", value: cleanRole, inline: false },
+                { name: "Competitive History & Clips", value: cleanExp, inline: false }
+              ],
+              footer: { text: "KachiX Esports Portal // Season 2026", icon_url: "https://kachixofficial.netlify.app/assets/kachix-logo.png" },
+              timestamp: new Date().toISOString()
+            }
+          ]
+        };
+
+        await fetch(KACHIX_CONFIG.tryoutWebhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn("Discord Webhook transmission notice:", err);
+      }
+    }
+
+    // Record submission timestamp for client-side rate limit
+    localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalBtnText;
+    }
+
+    showToast(`Application Logged for ${cleanRoblox}! Check Discord for 1v1 scrim ticket.`);
+    
+    // Open Discord ticket hand-off in new tab with reverse tabnabbing defense
+    setTimeout(() => {
+      window.open(KACHIX_CONFIG.discordInvite, "_blank", "noopener,noreferrer");
+    }, 900);
+
+    form.reset();
+  });
+}
+
+// Global Mouse Cursor Crimson Glow Follower & Interactive Tab Intensifier
+function setupGlobalCursorGlow() {
+  const glow = document.getElementById("globalCursorGlow");
+  if (!glow) return;
+
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let curX = mouseX;
+  let curY = mouseY;
+  let isTicking = false;
+
+  window.addEventListener("mousemove", (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    if (!isTicking) {
+      requestAnimationFrame(updateCursorPosition);
+      isTicking = true;
+    }
+  }, { passive: true });
+
+  function updateCursorPosition() {
+    curX += (mouseX - curX) * 0.22;
+    curY += (mouseY - curY) * 0.22;
+    glow.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`;
+
+    if (Math.abs(mouseX - curX) > 0.4 || Math.abs(mouseY - curY) > 0.4) {
+      requestAnimationFrame(updateCursorPosition);
+    } else {
+      isTicking = false;
+    }
+  }
+
+  // Interactive targets: tabs, nav links, buttons, cards, pills
+  const interactiveSelector = ".nav-link, .mobile-nav-link, .pill-btn, [role='tab'], .player-card, .glass-panel, .tryouts-form-card, .btn, .style-switcher-btn, .discord-chip, .hub-card, .match-card";
+
+  document.addEventListener("mouseover", (e) => {
+    if (e.target.closest(interactiveSelector)) {
+      glow.classList.add("hovering-element");
+    }
+  });
+
+  document.addEventListener("mouseout", (e) => {
+    if (e.target.closest(interactiveSelector)) {
+      glow.classList.remove("hovering-element");
+    }
+  });
+}
+
+// Tactical Stat Counter Roll-Up Engine (Phase 1 Animations)
+function setupStatCounters() {
+  const counterElements = document.querySelectorAll("[data-counter]");
+  if (!counterElements.length) return;
+
+  // Check if reduced motion is requested
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        observer.unobserve(el);
+
+        const target = parseFloat(el.getAttribute("data-counter"));
+        const prefix = el.getAttribute("data-prefix") || "";
+        const suffix = el.getAttribute("data-suffix") || "";
+        const decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
+
+        if (prefersReducedMotion) {
+          el.textContent = `${prefix}${decimals > 0 ? target.toFixed(decimals) : target.toLocaleString("en-US")}${suffix}`;
+          return;
+        }
+
+        const duration = 1800;
+        const startTime = performance.now();
+
+        function updateCount(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          // Ease-out cubic curve
+          const easeProgress = 1 - Math.pow(1 - progress, 3);
+          const currentVal = target * easeProgress;
+
+          let formatted;
+          if (decimals > 0) {
+            formatted = currentVal.toFixed(decimals);
+          } else {
+            formatted = Math.round(currentVal).toLocaleString("en-US");
+          }
+
+          el.textContent = `${prefix}${formatted}${suffix}`;
+
+          if (progress < 1) {
+            requestAnimationFrame(updateCount);
+          } else {
+            el.textContent = `${prefix}${decimals > 0 ? target.toFixed(decimals) : target.toLocaleString("en-US")}${suffix}`;
+          }
+        }
+
+        requestAnimationFrame(updateCount);
+      }
+    });
+  }, { threshold: 0.25 });
+
+  counterElements.forEach(el => observer.observe(el));
+}
+
+// Tactical Command Palette Engine (Ctrl+K / Cmd+K / Quick Search)
+function setupCommandPalette() {
+  const palette = document.getElementById("commandPalette");
+  const input = document.getElementById("commandInput");
+  const resultsContainer = document.getElementById("commandResults");
+  const navTrigger = document.getElementById("navSearchTrigger");
+  if (!palette || !input || !resultsContainer) return;
+
+  // Build searchable index of items
+  const items = [
+    // Roster Duelists
+    ...ROSTER_DATA.map(p => ({
+      type: "duelist",
+      title: p.name,
+      subtitle: `${p.role} // [KX] ${p.division}`,
+      badge: `KD ${p.kd}`,
+      icon: "⚔️",
+      action: () => {
+        const tabBtn = document.querySelector(`.pill-btn[data-division="${p.division}"]`);
+        if (tabBtn) tabBtn.click();
+        setTimeout(() => {
+          const card = document.querySelector(`[data-player-id="${p.id}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.style.boxShadow = "0 0 40px rgba(239, 35, 60, 0.8), 0 0 0 2px #ef233c";
+            setTimeout(() => { card.style.boxShadow = ""; }, 1800);
+          }
+        }, 150);
+      }
+    })),
+    // Divisions
+    {
+      type: "division",
+      title: "BedWars Division",
+      subtitle: "Verified 5v5 Tournament Roster",
+      badge: "DIV",
+      icon: "🛡️",
+      action: () => {
+        document.querySelector('.pill-btn[data-division="BedWars"]')?.click();
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    {
+      type: "division",
+      title: "Blox Fruits Division",
+      subtitle: "30M Bounty Duelists & Frontline",
+      badge: "DIV",
+      icon: "⚡",
+      action: () => {
+        document.querySelector('.pill-btn[data-division="Blox Fruits"]')?.click();
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    {
+      type: "division",
+      title: "Blade Ball Division",
+      subtitle: "Top 50 Global Infinity Ball Masters",
+      badge: "DIV",
+      icon: "🎯",
+      action: () => {
+        document.querySelector('.pill-btn[data-division="Blade Ball"]')?.click();
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    {
+      type: "division",
+      title: "The Strongest Battlegrounds (TSB)",
+      subtitle: "Diamond Tier Garou & Saitama Specialists",
+      badge: "DIV",
+      icon: "💥",
+      action: () => {
+        document.querySelector('.pill-btn[data-division="TSB"]')?.click();
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    // Quick Jumps
+    {
+      type: "jump",
+      title: "Submit Tryouts Audition",
+      subtitle: "Official Candidate Application Terminal",
+      badge: "APPLY",
+      icon: "📝",
+      action: () => {
+        document.getElementById("tryouts")?.scrollIntoView({ behavior: "smooth" });
+        document.getElementById("tryoutRoblox")?.focus();
+      }
+    },
+    {
+      type: "jump",
+      title: "Join Official Discord",
+      subtitle: "discord.gg/kachix // Scrim Hub",
+      badge: "LINK",
+      icon: "💬",
+      action: () => {
+        window.open("https://discord.gg/kachix", "_blank", "noopener,noreferrer");
+      }
+    },
+    {
+      type: "jump",
+      title: "Clan Intelligence & Operations",
+      subtitle: "Roblox Group HQ & War Room Scrims",
+      badge: "HUB",
+      icon: "📊",
+      action: () => {
+        document.getElementById("clan-hub")?.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  ];
+
+  let filteredItems = [...items];
+  let selectedIndex = 0;
+
+  function renderResults() {
+    if (!filteredItems.length) {
+      resultsContainer.innerHTML = `
+        <div style="padding: 24px; text-align: center; color: var(--color-text-muted); font-size: 0.875rem;">
+          No matching tactical records found for "${escapeHtml(input.value)}"
+        </div>
+      `;
+      return;
+    }
+
+    resultsContainer.innerHTML = filteredItems.map((item, idx) => `
+      <div class="command-item ${idx === selectedIndex ? 'selected' : ''}" data-idx="${idx}" role="option" aria-selected="${idx === selectedIndex}">
+        <div class="command-item-left">
+          <div class="command-item-icon">${item.icon}</div>
+          <div>
+            <div class="command-item-title">${escapeHtml(item.title)}</div>
+            <div class="command-item-subtitle">${escapeHtml(item.subtitle)}</div>
+          </div>
+        </div>
+        <span class="command-item-badge">${escapeHtml(item.badge)}</span>
+      </div>
+    `).join("");
+
+    resultsContainer.querySelectorAll(".command-item").forEach(el => {
+      el.addEventListener("click", () => {
+        const idx = parseInt(el.getAttribute("data-idx"), 10);
+        executeItem(idx);
+      });
+    });
+  }
+
+  function executeItem(idx) {
+    if (filteredItems[idx]) {
+      closePalette();
+      filteredItems[idx].action();
+    }
+  }
+
+  function openPalette() {
+    palette.style.display = "flex";
+    input.value = "";
+    filteredItems = [...items];
+    selectedIndex = 0;
+    renderResults();
+    setTimeout(() => input.focus(), 60);
+  }
+
+  function closePalette() {
+    palette.style.display = "none";
+  }
+
+  // Trigger bindings
+  if (navTrigger) {
+    navTrigger.addEventListener("click", openPalette);
+    navTrigger.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openPalette();
+      }
+    });
+  }
+
+  // Keyboard shortcut Ctrl+K or Cmd+K or "/"
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (palette.style.display === "flex") {
+        closePalette();
+      } else {
+        openPalette();
+      }
+    } else if (e.key === "Escape" && palette.style.display === "flex") {
+      closePalette();
+    }
+  });
+
+  palette.addEventListener("click", (e) => {
+    if (e.target === palette) closePalette();
+  });
+
+  // Filter input typing
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) {
+      filteredItems = [...items];
+    } else {
+      filteredItems = items.filter(it =>
+        it.title.toLowerCase().includes(q) ||
+        it.subtitle.toLowerCase().includes(q) ||
+        it.badge.toLowerCase().includes(q)
+      );
+    }
+    selectedIndex = 0;
+    renderResults();
+  });
+
+  // Keyboard navigation up / down / enter
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filteredItems.length) {
+        selectedIndex = (selectedIndex + 1) % filteredItems.length;
+        renderResults();
+        ensureVisible();
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filteredItems.length) {
+        selectedIndex = (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
+        renderResults();
+        ensureVisible();
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      executeItem(selectedIndex);
+    }
+  });
+
+  function ensureVisible() {
+    const sel = resultsContainer.querySelector(".command-item.selected");
+    if (sel) sel.scrollIntoView({ block: "nearest" });
+  }
+}

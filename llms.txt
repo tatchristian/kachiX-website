@@ -1,0 +1,33 @@
+# KachiX Official Clan Portal
+
+> KachiX [KX] is a premier competitive Roblox esports organization and dueling order founded in 2026. Specializing in mechanical mastery, competitive scrims, and tournament victory across Roblox dueling and arena battlegrounds.
+
+## Core Identity & Operations
+- Organization: KachiX Esports [KX]
+- Founder & Sovereign: Kachi
+- Season: Season 2026
+- Primary Portal: https://kachixofficial.netlify.app/
+- Official Roblox Group: https://www.roblox.com/groups/34892019/KachiX-Official
+- Official Discord Server: https://discord.gg/kachix
+
+## Active Competitive Divisions
+- BedWars Division: Ranked competitive squads and frontline entries.
+- Blox Fruits Division: High-tier PvP mechanics, sword duels, and fruit masteries.
+- Blade Ball Division: Reflex clash timing, speed mechanics, and tournament brackets.
+- The Strongest Battlegrounds (TSB) Division: Close-quarters combat, combo execution, and tournament duels.
+
+## Clan Leadership
+- Kachi: Sovereign // Founder & Head IGL
+- Vexen: Vanguard // Co-Leader & Entry
+
+## Recruitment & Tryout Protocol
+KachiX admits players through a 4-step competitive qualification workflow:
+1. Standards Verification: Meet division KD and win rate requirements.
+2. Discord Verification: Join discord.gg/kachix and complete verification.
+3. Trial Scrimmage: Participate in evaluation matches against verified duelists.
+4. Roster Selection: Clan leadership decision on division placement.
+
+## Community & Conduct Code
+1. Respect the Banner: Total clan discipline; sportsmanship across public servers.
+2. Zero Cheating: Absolute zero tolerance for exploits, macros, or third-party execution software.
+3. Show Up: Reliable attendance for scheduled scrims, tournament brackets, and clan wars.

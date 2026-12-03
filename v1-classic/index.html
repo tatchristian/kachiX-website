@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KACHIX // Official Roblox Esports & Competitive Clan Portal</title>
+  <meta name="description" content="Official competitive portal for KachiX [KX], the premier Roblox competitive gaming order. Verified rosters, tournament fixtures, and tryout applications.">
+  <meta name="theme-color" content="#ef233c">
+
+  <!-- Google Fonts: Manrope, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar" role="banner">
+    <div class="container nav-wrapper">
+      <a href="#" class="nav-brand" aria-label="KachiX Home">
+        <div class="brand-emblem" aria-hidden="true">KX</div>
+        <div class="brand-text">
+          <span class="brand-name">KACHIX</span>
+          <span class="brand-tag">[KX]</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="#roster" class="nav-link active">Roster</a>
+        <a href="#leadership" class="nav-link">Leadership</a>
+        <a href="#clan-hub" class="nav-link">Clan Hub</a>
+        <a href="#tryouts" class="nav-link">Tryouts</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="nav-search">
+          <span class="nav-search-icon" aria-hidden="true">🔍</span>
+          <input type="text" id="navSearchInput" placeholder="Quick duelist search..." aria-label="Quick search roster">
+        </div>
+        <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow">
+          <span>Join Discord</span>
+        </a>
+        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+    <a href="#roster" class="mobile-nav-link">Main Roster</a>
+    <a href="#leadership" class="mobile-nav-link">Clan Leadership</a>
+    <a href="#clan-hub" class="mobile-nav-link">Clan Hub & Scrims</a>
+    <a href="#tryouts" class="mobile-nav-link">Audition & Tryouts</a>
+    <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow" style="margin-top: 10px;">
+      Join Official Discord
+    </a>
+  </div>
+
+  <main id="mainContent">
+
+    <!-- Hero Section -->
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="container">
+        <div class="hero-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>KACHIX ROBLOX DIVISION // SEASON 2026</span>
+        </div>
+
+        <h1 class="hero-title" id="heroTitle">
+          Forged in Shadow.<br>
+          <span class="crimson-gradient">Dominance by Design.</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          The premier competitive clan across Roblox Dueling Grounds, BedWars, and arena battlegrounds. Precision in mechanics, undisputed in tournament victory.
+        </p>
+
+        <!-- Pass 1 Fix: Single Glowing Primary Action -->
+        <div class="hero-cta-group">
+          <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow" style="padding: 14px 32px; font-size: 0.95rem;">
+            <span>Join KachiX Discord</span>
+          </a>
+          <a href="https://www.roblox.com/groups/34892019/KachiX-Official" target="_blank" rel="noopener noreferrer" class="btn btn-secondary-glass" style="padding: 14px 28px; font-size: 0.95rem;">
+            <span>Official Roblox Group</span>
+          </a>
+        </div>
+
+        <!-- Metric Stat Cards -->
+        <div class="hero-stats-grid" role="region" aria-label="Clan Records">
+          <div class="glass-panel stat-card">
+            <div class="stat-label">Roblox Group HQ</div>
+            <div class="stat-value">28,450+</div>
+            <div class="stat-desc">Verified Clan Tag [KX]</div>
+          </div>
+          <div class="glass-panel stat-card">
+            <div class="stat-label">Discord Server</div>
+            <div class="stat-value">1,942</div>
+            <div class="stat-desc">Active Members Online</div>
+          </div>
+          <div class="glass-panel stat-card">
+            <div class="stat-label">Clan War Record</div>
+            <div class="stat-value">94.2% WR</div>
+            <div class="stat-desc">48W – 3L Season 2026</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pass 4 Fix: Active Tournament & Scrim Ticker -->
+    <section class="ticker-section" id="clan-hub" aria-label="Tournament Fixtures">
+      <div class="container">
+        <div class="ticker-header">
+          <div class="ticker-title">
+            <span class="live-badge">UPCOMING MATCHES</span>
+            <span>Clan War Circuit & Scrim Schedule</span>
+          </div>
+          <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted);">
+            Season 2026 Official Fixtures
+          </span>
+        </div>
+
+        <div class="ticker-grid" id="tickerGrid">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Roster Section -->
+    <section class="container" id="roster" style="padding: 90px 20px;" aria-labelledby="rosterTitle">
+      <div class="section-header">
+        <span class="section-eyebrow">Crimson Vanguard</span>
+        <h2 class="section-title" id="rosterTitle">Competitive Roster</h2>
+        <p class="section-desc">
+          Verified tournament duelists representing KachiX across competitive divisions. Strict mechanics, frame-perfect execution.
+        </p>
+      </div>
+
+      <!-- Controls: Filter & Search -->
+      <div class="roster-controls">
+        <div class="division-pills" role="tablist" aria-label="Filter roster by division">
+          <button class="pill-btn active" data-division="all" role="tab" aria-selected="true">All Divisions</button>
+          <button class="pill-btn" data-division="BedWars" role="tab" aria-selected="false">BedWars</button>
+          <button class="pill-btn" data-division="Blox Fruits" role="tab" aria-selected="false">Blox Fruits</button>
+          <button class="pill-btn" data-division="Blade Ball" role="tab" aria-selected="false">Blade Ball</button>
+          <button class="pill-btn" data-division="TSB" role="tab" aria-selected="false">TSB</button>
+        </div>
+
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="text" id="rosterSearch" placeholder="Search by duelist, role, ID..." aria-label="Search roster">
+        </div>
+      </div>
+
+      <!-- Roster Grid Container -->
+      <div class="roster-grid" id="rosterGrid" role="region" aria-live="polite">
+        <!-- Roster cards injected via app.js -->
+      </div>
+    </section>
+
+    <!-- Leadership Section -->
+    <section class="container" id="leadership" style="padding: 40px 20px 80px;" aria-labelledby="leadershipTitle">
+      <div class="section-header">
+        <span class="section-eyebrow">Executive Command</span>
+        <h2 class="section-title" id="leadershipTitle">Clan Leadership</h2>
+        <p class="section-desc">
+          Founders, Head IGLs, and Division Captains steering KachiX strategy, roster decisions, and scrim schedules.
+        </p>
+      </div>
+
+      <div class="roster-grid" id="leadershipGrid">
+        <!-- Leadership cards injected via app.js -->
+      </div>
+    </section>
+
+    <!-- Tryouts Section with Interactive Modal Trigger -->
+    <section class="container tryouts-section" id="tryouts" aria-labelledby="tryoutsTitle">
+      <div class="tryouts-card">
+        <div>
+          <span class="section-eyebrow">Clan Auditions</span>
+          <h2 style="font-size: 2.25rem; margin-bottom: 12px;" id="tryoutsTitle">Apply for Clan Tryouts</h2>
+          <p style="color: var(--color-text-muted); line-height: 1.6;">
+            We recruit disciplined, high-mechanical players looking to compete at the highest tournament tier. All applicants undergo private lobby scrim evaluations.
+          </p>
+
+          <ul class="tryouts-reqs">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Minimum 2.0+ Seasonal K/D or Top 1% Ranked ELO</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Single-Clan Exclusivity (No secondary clan affiliations)</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Active Discord presence and voice communication for scrims</span>
+            </li>
+          </ul>
+
+          <!-- Pass 3 Fix: Interactive Modal Trigger -->
+          <button class="btn btn-primary-glow" id="openTryoutsModalBtn" style="padding: 14px 28px;">
+            <span>Start Tryout Qualification</span>
+          </button>
+        </div>
+
+        <div class="glass-panel" style="padding: 30px; text-align: center;">
+          <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-brand-crimson); text-transform: uppercase; margin-bottom: 8px;">Season 2026 Docket</div>
+          <h3 style="font-size: 1.5rem; margin-bottom: 12px;">Trial Division Slots</h3>
+          <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-bottom: 24px;">
+            Only 4 roster slots remain open for Batch IV evaluation. Verified Grandmaster review within 24 hours.
+          </p>
+          <div style="display: flex; justify-content: center; gap: 20px;">
+            <div>
+              <div style="font-size: 1.75rem; font-weight: 800; color: #fff;">4</div>
+              <div style="font-size: 0.75rem; color: var(--color-text-muted);">Slots Open</div>
+            </div>
+            <div style="width: 1px; background: var(--color-border-subtle);"></div>
+            <div>
+              <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-brand-crimson);">94.2%</div>
+              <div style="font-size: 0.75rem; color: var(--color-text-muted);">Trial Pass Rate</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pass 3 Fix: 3-Step Tryout Modal -->
+  <div class="modal-overlay" id="tryoutsModal" role="dialog" aria-modal="true" aria-labelledby="modalStepTitle">
+    <div class="modal-box">
+      <button class="modal-close" id="closeModalBtn" aria-label="Close modal">✕</button>
+
+      <div class="modal-step-indicator">
+        <div class="step-pip active" id="pip1"></div>
+        <div class="step-pip" id="pip2"></div>
+        <div class="step-pip" id="pip3"></div>
+      </div>
+
+      <!-- Step 1: Pre-qualification -->
+      <div id="step1Content">
+        <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-brand-crimson); font-weight: 700;">STEP 01 // ELIGIBILITY CHECK</span>
+        <h3 id="modalStepTitle" style="font-size: 1.4rem; margin: 6px 0 16px;">Verify Combat Qualifications</h3>
+        
+        <label class="checkbox-label">
+          <input type="checkbox" id="checkKd">
+          <span>I verify I maintain a 2.0+ K/D or Top 1% Ranked ELO in my main division.</span>
+        </label>
+        
+        <label class="checkbox-label">
+          <input type="checkbox" id="checkExclusivity">
+          <span>I agree to Single-Clan Exclusivity (I will wear [KX] clan tag exclusively).</span>
+        </label>
+        
+        <label class="checkbox-label">
+          <input type="checkbox" id="checkVoice">
+          <span>I have a working microphone and can attend scheduled team scrimmages.</span>
+        </label>
+
+        <div style="margin-top: 24px; display: flex; justify-content: flex-end;">
+          <button class="btn btn-primary-glow" id="toStep2Btn" disabled style="opacity: 0.5;">
+            <span>Next: Enter Details →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Handle Input -->
+      <div id="step2Content" style="display: none;">
+        <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-brand-crimson); font-weight: 700;">STEP 02 // CANDIDATE DOSSIER</span>
+        <h3 style="font-size: 1.4rem; margin: 6px 0 16px;">Enter Profile Handles</h3>
+        
+        <div class="form-group">
+          <label class="form-label" for="applicantRoblox">Roblox Username or User ID</label>
+          <input type="text" id="applicantRoblox" class="form-input" placeholder="e.g. KachiSovereign">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="applicantDiscord">Discord Handle</label>
+          <input type="text" id="applicantDiscord" class="form-input" placeholder="e.g. kachi_kx">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="applicantDivision">Primary Competitive Division</label>
+          <select id="applicantDivision" class="form-input">
+            <option value="BedWars">Ranked BedWars (Nightmare Squad)</option>
+            <option value="Blox Fruits">Blox Fruits 30M Crew</option>
+            <option value="Blade Ball">Blade Ball Ranked Pro Striker</option>
+            <option value="TSB">The Strongest Battlegrounds</option>
+          </select>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; justify-content: space-between;">
+          <button class="btn btn-secondary-glass" id="backToStep1Btn">← Back</button>
+          <button class="btn btn-primary-glow" id="toStep3Btn">Submit Docket →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Confirmation & Hand-off -->
+      <div id="step3Content" style="display: none; text-align: center;">
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(239, 35, 60, 0.15); border: 1px solid var(--color-border-crimson); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--color-brand-crimson); font-size: 1.5rem;">
+          ✓
+        </div>
+        <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-brand-crimson); font-weight: 700;">STEP 03 // DOCKET GENERATED</span>
+        <h3 style="font-size: 1.4rem; margin: 6px 0 12px;">Candidate Docket Ready</h3>
+        <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-bottom: 24px;">
+          Your trial qualifications are recorded. Proceed to the official KachiX Discord server to initialize your live 1v1 scrim lobby.
+        </p>
+
+        <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow" style="width: 100%; margin-bottom: 12px;">
+          <span>Open Discord Tryouts Ticket</span>
+        </a>
+        <button class="btn btn-secondary-glass" id="finishModalBtn" style="width: 100%;">
+          Close Window
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Container for Accessible Feedback (Pass 6) -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="nav-brand" style="margin-bottom: 14px;">
+            <div class="brand-emblem">KX</div>
+            <span class="brand-name">KACHIX</span>
+          </div>
+          <p style="color: var(--color-text-muted); max-width: 380px; line-height: 1.6; font-size: 0.875rem;">
+            BLOOD IN THE ARENA. UNRIVALED IN VICTORY. The elite competitive order across Roblox arenas and tournament circuits.
+          </p>
+        </div>
+
+        <div>
+          <h4 style="font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;">Navigation</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.8125rem; color: var(--color-text-muted);">
+            <li><a href="#roster" class="hover-white">Competitive Roster</a></li>
+            <li><a href="#leadership" class="hover-white">Clan Leadership</a></li>
+            <li><a href="#clan-hub" class="hover-white">Clan Hub & Fixtures</a></li>
+            <li><a href="#tryouts" class="hover-white">Tryout Auditions</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 style="font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;">Affiliations</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.8125rem; color: var(--color-text-muted);">
+            <li><a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer">Official Discord Server</a></li>
+            <li><a href="https://www.roblox.com/groups/34892019/KachiX-Official" target="_blank" rel="noopener noreferrer">Official Roblox Group</a></li>
+            <li><a href="https://youtube.com/@kachixgg" target="_blank" rel="noopener noreferrer">YouTube Channel</a></li>
+            <li><a href="https://tiktok.com/@kachix.gg" target="_blank" rel="noopener noreferrer">TikTok Division</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>© 2026 KachiX Organization (kachix.gg / kachix.org). All rights reserved.</div>
+        <div style="font-family: var(--font-mono);">SERVER: US-EAST / EU-CENTRAL / JP-TOKYO</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
