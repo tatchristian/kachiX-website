@@ -482,6 +482,7 @@ function setupBackgroundMusic() {
   const FREQ_BINS = [0, 1, 3, 5, 8, 12];
   let currentTrackIndex = 0;
   let audioCtx = null;
+  let gainNode = null;
   let analyser = null;
   let freqData = null;
   let rafId = null;
@@ -492,7 +493,19 @@ function setupBackgroundMusic() {
   const getTargetVolume = () =>
     volumeSlider ? Math.min(1, Math.max(0, Number(volumeSlider.value) / 100)) : 0.25;
 
-  audio.volume = getTargetVolume();
+  const getCurrentVolume = () => (gainNode ? gainNode.gain.value : audio.volume);
+
+  const setCurrentVolume = (vol) => {
+    const clamped = Math.min(1, Math.max(0, vol));
+    if (gainNode) {
+      audio.volume = 1;
+      gainNode.gain.value = clamped;
+    } else {
+      audio.volume = clamped;
+    }
+  };
+
+  setCurrentVolume(getTargetVolume());
 
   const cancelFade = () => {
     if (fadeRafId) {
@@ -504,7 +517,7 @@ function setupBackgroundMusic() {
   const fadeVolumeTo = (target, durationMs = 600) =>
     new Promise((resolve) => {
       cancelFade();
-      const startVol = audio.volume;
+      const startVol = getCurrentVolume();
       const isFadingIn = target > startVol;
       const startTime = performance.now();
       const step = (now) => {
@@ -513,7 +526,7 @@ function setupBackgroundMusic() {
         const shaped = isFadingIn
           ? Math.pow(t, 2.0)
           : Math.pow(t, 1.8);
-        audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * shaped));
+        setCurrentVolume(startVol + (target - startVol) * shaped);
         if (t < 1) {
           fadeRafId = requestAnimationFrame(step);
         } else {
@@ -530,14 +543,19 @@ function setupBackgroundMusic() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       audioCtx = new AudioCtx();
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = audio.volume;
+      audio.volume = 1;
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
       const source = audioCtx.createMediaElementSource(audio);
-      source.connect(analyser);
+      source.connect(gainNode);
+      gainNode.connect(analyser);
       analyser.connect(audioCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
     } catch {
+      gainNode = null;
       analyser = null;
     }
   };
@@ -585,7 +603,7 @@ function setupBackgroundMusic() {
     isTransitioning = true;
     endingFadeStarted = false;
 
-    if (!audio.paused && audio.volume > 0.01) {
+    if (!audio.paused && getCurrentVolume() > 0.01) {
       await fadeVolumeTo(0, 900);
     }
 
@@ -599,17 +617,17 @@ function setupBackgroundMusic() {
       try {
         initAudioAnalyser();
         if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
-        audio.volume = 0;
+        setCurrentVolume(0);
         await audio.play();
         setPlayingState(true);
         fadeVolumeTo(getTargetVolume(), 2000);
       } catch {
-        audio.volume = getTargetVolume();
+        setCurrentVolume(getTargetVolume());
         setPlayingState(false);
         showToast(`Could not play ${track.title}.`);
       }
     } else {
-      audio.volume = getTargetVolume();
+      setCurrentVolume(getTargetVolume());
     }
     isTransitioning = false;
   };
@@ -633,7 +651,7 @@ function setupBackgroundMusic() {
       if (audio.paused) {
         initAudioAnalyser();
         if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
-        audio.volume = getTargetVolume();
+        setCurrentVolume(getTargetVolume());
         await audio.play().catch(() => {});
         setPlayingState(true);
       }
@@ -641,7 +659,7 @@ function setupBackgroundMusic() {
         if (Number.isFinite(audio.duration) && audio.duration > 6) {
           endingFadeStarted = false;
           cancelFade();
-          audio.volume = getTargetVolume();
+          setCurrentVolume(getTargetVolume());
           audio.currentTime = Math.max(0, audio.duration - 5.5);
         }
       };
@@ -680,7 +698,7 @@ function setupBackgroundMusic() {
   if (volumeSlider) {
     volumeSlider.addEventListener("input", () => {
       cancelFade();
-      audio.volume = getTargetVolume();
+      setCurrentVolume(getTargetVolume());
     });
   }
 
@@ -692,12 +710,12 @@ function setupBackgroundMusic() {
         endingFadeStarted = false;
         initAudioAnalyser();
         if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
-        audio.volume = 0;
+        setCurrentVolume(0);
         await audio.play();
         setPlayingState(true);
         fadeVolumeTo(getTargetVolume(), 1800);
       } catch (err) {
-        audio.volume = getTargetVolume();
+        setCurrentVolume(getTargetVolume());
         setPlayingState(false);
         showToast("Audio track not added yet. Place an MP3 at assets/theme.mp3.");
       } finally {
@@ -707,7 +725,7 @@ function setupBackgroundMusic() {
       isTransitioning = true;
       await fadeVolumeTo(0, 900);
       audio.pause();
-      audio.volume = getTargetVolume();
+      setCurrentVolume(getTargetVolume());
       setPlayingState(false);
       isTransitioning = false;
     }
