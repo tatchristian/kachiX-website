@@ -4424,6 +4424,27 @@ body:not(.dev-env) .dev-only-link {
   background: rgba(255, 255, 255, 0.08);
 }
 
+.corner-music-dev-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed rgba(239, 35, 60, 0.5);
+  background: rgba(239, 35, 60, 0.12);
+  color: #ff5c77;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.corner-music-dev-btn:hover {
+  background: rgba(239, 35, 60, 0.25);
+  color: #ffffff;
+}
+
 .corner-music-volume {
   width: 58px;
   height: 4px;

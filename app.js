@@ -467,6 +467,7 @@ function setupBackgroundMusic() {
   const btn = document.getElementById("musicToggleBtn");
   const prevBtn = document.getElementById("musicPrevBtn");
   const nextBtn = document.getElementById("musicNextBtn");
+  const testEndBtn = document.getElementById("musicTestEndBtn");
   const collapseBtn = document.getElementById("musicCollapseBtn");
   const titleEl = document.getElementById("musicTitleText");
   const statusEl = document.getElementById("musicStatusText");
@@ -621,6 +622,31 @@ function setupBackgroundMusic() {
     nextBtn.addEventListener("click", () => {
       const wasPlaying = !audio.paused;
       loadTrack(currentTrackIndex + 1, wasPlaying);
+    });
+  }
+
+  if (testEndBtn) {
+    testEndBtn.addEventListener("click", async () => {
+      if (audio.paused) {
+        initAudioAnalyser();
+        if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+        audio.volume = getTargetVolume();
+        await audio.play().catch(() => {});
+        setPlayingState(true);
+      }
+      const jumpToEnd = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 3) {
+          endingFadeStarted = false;
+          cancelFade();
+          audio.volume = getTargetVolume();
+          audio.currentTime = Math.max(0, audio.duration - 2.8);
+        }
+      };
+      if (Number.isFinite(audio.duration) && audio.duration > 3) {
+        jumpToEnd();
+      } else {
+        audio.addEventListener("loadedmetadata", jumpToEnd, { once: true });
+      }
     });
   }
 
