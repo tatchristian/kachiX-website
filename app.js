@@ -642,7 +642,7 @@ function setupBackgroundMusic() {
           endingFadeStarted = false;
           cancelFade();
           audio.volume = getTargetVolume();
-          audio.currentTime = Math.max(0, audio.duration - 5.5);
+          audio.currentTime = Math.max(0, audio.duration - 4.0);
         }
       };
       if (Number.isFinite(audio.duration) && audio.duration > 6) {
@@ -657,9 +657,9 @@ function setupBackgroundMusic() {
     if (audio.paused || isTransitioning || endingFadeStarted) return;
     if (Number.isFinite(audio.duration) && audio.duration > 6) {
       const remaining = audio.duration - audio.currentTime;
-      if (remaining > 0 && remaining <= 4.0) {
+      if (remaining > 0 && remaining <= 1.8) {
         endingFadeStarted = true;
-        fadeVolumeTo(0, Math.max(800, Math.round(remaining * 950)));
+        fadeVolumeTo(0, Math.max(500, Math.round(remaining * 950)));
       }
     }
   });
