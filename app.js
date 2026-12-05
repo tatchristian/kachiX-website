@@ -484,8 +484,41 @@ function setupBackgroundMusic() {
   let analyser = null;
   let freqData = null;
   let rafId = null;
+  let fadeRafId = null;
+  let isTransitioning = false;
+  let endingFadeStarted = false;
 
-  audio.volume = volumeSlider ? Number(volumeSlider.value) / 100 : 0.25;
+  const getTargetVolume = () =>
+    volumeSlider ? Math.min(1, Math.max(0, Number(volumeSlider.value) / 100)) : 0.25;
+
+  audio.volume = getTargetVolume();
+
+  const cancelFade = () => {
+    if (fadeRafId) {
+      cancelAnimationFrame(fadeRafId);
+      fadeRafId = null;
+    }
+  };
+
+  const fadeVolumeTo = (target, durationMs = 600) =>
+    new Promise((resolve) => {
+      cancelFade();
+      const startVol = audio.volume;
+      const startTime = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        // Smooth ease-in-out curve
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * eased));
+        if (t < 1) {
+          fadeRafId = requestAnimationFrame(step);
+        } else {
+          fadeRafId = null;
+          resolve();
+        }
+      };
+      fadeRafId = requestAnimationFrame(step);
+    });
 
   const initAudioAnalyser = () => {
     if (audioCtx) return;
@@ -544,6 +577,14 @@ function setupBackgroundMusic() {
   };
 
   const loadTrack = async (index, autoPlay = false) => {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    endingFadeStarted = false;
+
+    if (!audio.paused && audio.volume > 0.01) {
+      await fadeVolumeTo(0, 400);
+    }
+
     currentTrackIndex = (index + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
     const track = MUSIC_TRACKS[currentTrackIndex];
     audio.src = `${prefix}${track.file}`;
@@ -554,13 +595,19 @@ function setupBackgroundMusic() {
       try {
         initAudioAnalyser();
         if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+        audio.volume = 0;
         await audio.play();
         setPlayingState(true);
+        fadeVolumeTo(getTargetVolume(), 700);
       } catch {
+        audio.volume = getTargetVolume();
         setPlayingState(false);
         showToast(`Could not play ${track.title}.`);
       }
+    } else {
+      audio.volume = getTargetVolume();
     }
+    isTransitioning = false;
   };
 
   if (prevBtn) {
@@ -577,7 +624,19 @@ function setupBackgroundMusic() {
     });
   }
 
+  audio.addEventListener("timeupdate", () => {
+    if (audio.paused || isTransitioning || endingFadeStarted) return;
+    if (Number.isFinite(audio.duration) && audio.duration > 3) {
+      const remaining = audio.duration - audio.currentTime;
+      if (remaining > 0 && remaining <= 1.2) {
+        endingFadeStarted = true;
+        fadeVolumeTo(0, Math.max(300, Math.round(remaining * 900)));
+      }
+    }
+  });
+
   audio.addEventListener("ended", () => {
+    endingFadeStarted = false;
     loadTrack(currentTrackIndex + 1, true);
   });
 
@@ -591,24 +650,37 @@ function setupBackgroundMusic() {
 
   if (volumeSlider) {
     volumeSlider.addEventListener("input", () => {
-      audio.volume = Math.min(1, Math.max(0, Number(volumeSlider.value) / 100));
+      cancelFade();
+      audio.volume = getTargetVolume();
     });
   }
 
   btn.addEventListener("click", async () => {
+    if (isTransitioning) return;
     if (audio.paused) {
       try {
+        isTransitioning = true;
+        endingFadeStarted = false;
         initAudioAnalyser();
         if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+        audio.volume = 0;
         await audio.play();
         setPlayingState(true);
+        fadeVolumeTo(getTargetVolume(), 600);
       } catch (err) {
+        audio.volume = getTargetVolume();
         setPlayingState(false);
         showToast("Audio track not added yet. Place an MP3 at assets/theme.mp3.");
+      } finally {
+        isTransitioning = false;
       }
     } else {
+      isTransitioning = true;
+      await fadeVolumeTo(0, 450);
       audio.pause();
+      audio.volume = getTargetVolume();
       setPlayingState(false);
+      isTransitioning = false;
     }
   });
 }
