@@ -1186,19 +1186,39 @@
   </div>
 
   <aside class="corner-music-player" id="cornerMusicPlayer" aria-label="Background music player">
-    <button type="button" class="corner-music-btn" id="musicToggleBtn" aria-pressed="false" aria-label="Play or pause background music" title="Play / Pause Music">
-      <svg class="music-icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <polygon points="6 3 20 12 6 21 6 3"></polygon>
-      </svg>
-      <svg class="music-icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <rect x="6" y="4" width="4" height="16"></rect>
-        <rect x="14" y="4" width="4" height="16"></rect>
-      </svg>
-    </button>
+    <div class="corner-music-eq" aria-hidden="true">
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+      <span class="eq-bar"></span>
+    </div>
     <div class="corner-music-body" id="musicPlayerBody">
       <div class="corner-music-meta">
-        <span class="corner-music-title">KachiX Theme</span>
+        <span class="corner-music-title" id="musicTitleText">KachiX Theme</span>
         <span class="corner-music-status" id="musicStatusText">PAUSED</span>
+      </div>
+      <div class="corner-music-controls">
+        <button type="button" class="corner-music-icon-btn" id="musicPrevBtn" aria-label="Previous track" title="Previous track">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="19 20 9 12 19 4 19 20"></polygon>
+            <rect x="5" y="4" width="2.5" height="16"></rect>
+          </svg>
+        </button>
+        <button type="button" class="corner-music-btn" id="musicToggleBtn" aria-pressed="false" aria-label="Play or pause background music" title="Play / Pause Music">
+          <svg class="music-icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+          </svg>
+          <svg class="music-icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+        <button type="button" class="corner-music-icon-btn" id="musicNextBtn" aria-label="Skip to next track" title="Skip track">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <rect x="16.5" y="4" width="2.5" height="16"></rect>
+          </svg>
+        </button>
       </div>
       <input type="range" class="corner-music-volume" id="musicVolume" min="0" max="100" value="25" aria-label="Music volume" title="Volume">
     </div>
@@ -1209,7 +1229,7 @@
     </button>
   </aside>
 
-  <audio id="bgMusic" loop preload="none">
+  <audio id="bgMusic" preload="none" data-asset-prefix="../">
     <source src="../assets/theme.mp3" type="audio/mpeg">
   </audio>
 

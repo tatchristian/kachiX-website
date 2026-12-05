@@ -455,15 +455,26 @@ function setupEventListeners() {
   setupBackgroundMusic();
 }
 
-// Background Music Player (Bottom-left corner, collapsible, autoplay-safe, 25% default volume)
+// Background Music Playlist (add more MP3s in assets/ to enable multi-track skipping)
+const MUSIC_TRACKS = [
+  { title: "KachiX Theme", file: "assets/theme.mp3" }
+];
+
+// Background Music Player (Bottom-left corner, EQ bars, skip controls, collapsible, 25% default volume)
 function setupBackgroundMusic() {
   const player = document.getElementById("cornerMusicPlayer");
   const btn = document.getElementById("musicToggleBtn");
+  const prevBtn = document.getElementById("musicPrevBtn");
+  const nextBtn = document.getElementById("musicNextBtn");
   const collapseBtn = document.getElementById("musicCollapseBtn");
+  const titleEl = document.getElementById("musicTitleText");
   const statusEl = document.getElementById("musicStatusText");
   const volumeSlider = document.getElementById("musicVolume");
   const audio = document.getElementById("bgMusic");
-  if (!player || !btn || !audio) return;
+  if (!player || !btn || !audio || !MUSIC_TRACKS.length) return;
+
+  const prefix = audio.getAttribute("data-asset-prefix") || "";
+  let currentTrackIndex = 0;
 
   audio.volume = volumeSlider ? Number(volumeSlider.value) / 100 : 0.25;
 
@@ -474,6 +485,42 @@ function setupBackgroundMusic() {
       statusEl.textContent = playing ? "PLAYING" : "PAUSED";
     }
   };
+
+  const loadTrack = async (index, autoPlay = false) => {
+    currentTrackIndex = (index + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
+    const track = MUSIC_TRACKS[currentTrackIndex];
+    audio.src = `${prefix}${track.file}`;
+    audio.currentTime = 0;
+    if (titleEl) titleEl.textContent = track.title;
+
+    if (autoPlay) {
+      try {
+        await audio.play();
+        setPlayingState(true);
+      } catch {
+        setPlayingState(false);
+        showToast(`Could not play ${track.title}.`);
+      }
+    }
+  };
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", () => {
+      const wasPlaying = !audio.paused;
+      loadTrack(currentTrackIndex - 1, wasPlaying);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      const wasPlaying = !audio.paused;
+      loadTrack(currentTrackIndex + 1, wasPlaying);
+    });
+  }
+
+  audio.addEventListener("ended", () => {
+    loadTrack(currentTrackIndex + 1, true);
+  });
 
   if (collapseBtn) {
     collapseBtn.addEventListener("click", () => {

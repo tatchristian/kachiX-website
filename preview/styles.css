@@ -4364,8 +4364,72 @@ body:not(.dev-env) .wallpaper-restore-pill {
   color: var(--color-brand-crimson-text);
 }
 
+.corner-music-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2.5px;
+  width: 24px;
+  height: 22px;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+.eq-bar {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-text-muted);
+  transition: background 0.2s ease, height 0.2s ease;
+}
+
+.eq-bar:nth-child(2) { height: 7px; }
+.eq-bar:nth-child(3) { height: 5px; }
+.eq-bar:nth-child(4) { height: 6px; }
+
+.corner-music-player.is-playing .eq-bar {
+  background: var(--color-brand-crimson);
+  animation: eqPulse 0.8s ease-in-out infinite alternate;
+}
+
+.corner-music-player.is-playing .eq-bar:nth-child(1) { animation-duration: 0.65s; animation-delay: 0s; }
+.corner-music-player.is-playing .eq-bar:nth-child(2) { animation-duration: 0.85s; animation-delay: 0.15s; }
+.corner-music-player.is-playing .eq-bar:nth-child(3) { animation-duration: 0.55s; animation-delay: 0.3s; }
+.corner-music-player.is-playing .eq-bar:nth-child(4) { animation-duration: 0.75s; animation-delay: 0.1s; }
+
+@keyframes eqPulse {
+  0%   { height: 4px; opacity: 0.7; }
+  100% { height: 18px; opacity: 1; }
+}
+
+.corner-music-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.corner-music-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.corner-music-icon-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .corner-music-volume {
-  width: 64px;
+  width: 58px;
   height: 4px;
   accent-color: var(--color-brand-crimson);
   cursor: pointer;
@@ -4375,7 +4439,7 @@ body:not(.dev-env) .wallpaper-restore-pill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  max-width: 220px;
+  max-width: 340px;
   overflow: hidden;
   white-space: nowrap;
   opacity: 1;
@@ -4437,7 +4501,7 @@ body.wallpaper-mode .corner-music-player {
   }
   .corner-music-body {
     gap: 8px;
-    max-width: 240px;
+    max-width: calc(100vw - 88px);
   }
   .corner-music-volume {
     width: 52px;
