@@ -71,7 +71,7 @@
   <!-- Security Hardening & Content Security Policy (OWASP A05 Mitigation) -->
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://kachix.pages.dev; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://kachix.pages.dev; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
   <!-- Favicon & Official Clan Emblem -->
   <link rel="icon" type="image/png" href="assets/kachix-logo.png">
@@ -81,7 +81,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=2.4">
+  <link rel="stylesheet" href="styles.css?v=2.5">
 </head>
 <body>
   <!-- Accessible Skip Navigation Link (WCAG 2.1 AA) -->
@@ -302,6 +302,18 @@
           </span>
           <input type="text" id="navSearchInput" placeholder="Quick duelist search..." aria-label="Quick search roster" maxlength="50" autocomplete="off" spellcheck="false" readonly>
         </div>
+        <button type="button" class="nav-audio-btn" id="navAudioBtn" aria-pressed="false" aria-label="Toggle background music" title="Toggle background music">
+          <svg class="audio-icon-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <svg class="audio-icon-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
         <a href="preview/" class="nav-wallpaper-btn" style="display: inline-flex !important; text-decoration: none;" title="Compare with Redesign Preview">
           <span class="nav-wallpaper-text">Preview New</span>
         </a>
@@ -1223,7 +1235,11 @@
     <div class="shrine-bottom-fade" aria-hidden="true"></div>
   </div>
 
-  <script src="app.js?v=2.5"></script>
+  <audio id="bgMusic" loop preload="none">
+    <source src="assets/theme.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="app.js?v=2.6"></script>
 
 </body>
 </html>

@@ -4281,3 +4281,44 @@ body:not(.dev-env) .wallpaper-restore-pill {
   pointer-events: none !important;
 }
 
+/* Navbar Background Music Toggle */
+.nav-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 18, 24, 0.9);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.nav-audio-btn:hover {
+  border-color: var(--color-brand-crimson);
+  color: #ffffff;
+  background: rgba(239, 35, 60, 0.14);
+}
+
+.nav-audio-btn.is-playing {
+  border-color: var(--color-brand-crimson);
+  color: #ffffff;
+  background: rgba(239, 35, 60, 0.22);
+  box-shadow: 0 0 14px rgba(239, 35, 60, 0.4);
+}
+
+.nav-audio-btn .audio-icon-on {
+  display: none;
+}
+
+.nav-audio-btn.is-playing .audio-icon-on {
+  display: block;
+}
+
+.nav-audio-btn.is-playing .audio-icon-off {
+  display: none;
+}
+

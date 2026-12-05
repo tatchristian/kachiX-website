@@ -450,6 +450,36 @@ function setupEventListeners() {
   setupScrollspy();
   setupShrineHUD();
   setupStatCounters();
+  setupBackgroundMusic();
+}
+
+// Background Music Toggle (Autoplay-safe, user-triggered, 25% default volume)
+function setupBackgroundMusic() {
+  const btn = document.getElementById("navAudioBtn");
+  const audio = document.getElementById("bgMusic");
+  if (!btn || !audio) return;
+
+  audio.volume = 0.25;
+
+  const setPlayingState = (playing) => {
+    btn.setAttribute("aria-pressed", String(playing));
+    btn.classList.toggle("is-playing", playing);
+  };
+
+  btn.addEventListener("click", async () => {
+    if (audio.paused) {
+      try {
+        await audio.play();
+        setPlayingState(true);
+      } catch (err) {
+        setPlayingState(false);
+        showToast("Audio track not added yet. Place an MP3 at assets/theme.mp3.");
+      }
+    } else {
+      audio.pause();
+      setPlayingState(false);
+    }
+  });
 }
 
 // Utility: Escape HTML and Attribute context (OWASP A03 / XSS mitigation)
