@@ -4203,10 +4203,15 @@ body.wallpaper-mode .wallpaper-restore-pill {
   }
 }
 
-/* Environment Gating: Wallpaper mode & Shrine HUD suppressed outside local dev */
+/* Environment Gating: Wallpaper mode, Shrine HUD & Preview links suppressed outside local dev */
+.dev-only-link {
+  text-decoration: none;
+}
+
 body:not(.dev-env) .nav-wallpaper-btn,
 body:not(.dev-env) .shrine-hud-widget,
-body:not(.dev-env) .wallpaper-restore-pill {
+body:not(.dev-env) .wallpaper-restore-pill,
+body:not(.dev-env) .dev-only-link {
   display: none !important;
 }
 

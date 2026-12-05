@@ -450,6 +450,10 @@ function setupEventListeners() {
   setupInlineTryoutForm();
   setupScrollspy();
   setupShrineHUD();
+  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+    document.body.classList.add("dev-env");
+  }
+
   setupStatCounters();
   setupCommandPalette();
   setupBackgroundMusic();
