@@ -445,7 +445,6 @@ function setupEventListeners() {
   }
 
   setupCardSpotlights();
-  setupGlobalCursorGlow();
   setupInlineTryoutForm();
   setupScrollspy();
   setupShrineHUD();
@@ -454,7 +453,6 @@ function setupEventListeners() {
   }
 
   setupStatCounters();
-  setupCommandPalette();
   setupBackgroundMusic();
 }
 
@@ -478,8 +476,9 @@ function setupBackgroundMusic() {
 
   const prefix = audio.getAttribute("data-asset-prefix") || "";
   const eqBars = Array.from(player.querySelectorAll(".eq-bar"));
-  const IDLE_HEIGHTS = [4, 7, 5, 6];
-  const FREQ_BINS = [1, 3, 6, 10]; // Bass, low-mid, high-mid, treble
+  const IDLE_HEIGHTS = [3, 6, 9, 7, 5, 4];
+  // Ordered Bass -> Low-Mid -> High-Mid -> Treble (with fftSize=256, bin 0-1 = sub-bass/kick)
+  const FREQ_BINS = [0, 1, 3, 5, 8, 12];
   let currentTrackIndex = 0;
   let audioCtx = null;
   let analyser = null;
@@ -495,8 +494,8 @@ function setupBackgroundMusic() {
       if (!AudioCtx) return;
       audioCtx = new AudioCtx();
       analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      analyser.smoothingTimeConstant = 0.72;
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.82;
       const source = audioCtx.createMediaElementSource(audio);
       source.connect(analyser);
       analyser.connect(audioCtx.destination);
@@ -510,10 +509,12 @@ function setupBackgroundMusic() {
     if (!analyser || !freqData || audio.paused) return;
     analyser.getByteFrequencyData(freqData);
     eqBars.forEach((bar, idx) => {
-      const level = freqData[FREQ_BINS[idx]] || 0;
-      const heightPx = 3 + Math.round((level / 255) * 17);
+      const raw = freqData[FREQ_BINS[idx]] || 0;
+      // Curve response so quiet background stays low and real kicks/beats pop clearly
+      const norm = Math.pow(raw / 255, 1.45);
+      const heightPx = 3 + Math.round(norm * 17);
       bar.style.height = `${heightPx}px`;
-      bar.style.opacity = (0.55 + (level / 255) * 0.45).toFixed(2);
+      bar.style.opacity = (0.45 + norm * 0.55).toFixed(2);
     });
     rafId = requestAnimationFrame(renderEqFrame);
   };
