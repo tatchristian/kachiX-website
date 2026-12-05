@@ -6,10 +6,10 @@
  */
 
 const ALLOWED_ROLES = new Set([
-  "Dueling Grounds // 1v1 Duelist",
-  "Dueling Grounds // 2v2 Squad",
-  "Dueling Grounds // Frontline Vanguard",
-  "Dueling Grounds // Academy Trialist"
+  "Dueling Grounds | 1v1 Duelist",
+  "Dueling Grounds | 2v2 Squad",
+  "Dueling Grounds | Frontline Vanguard",
+  "Dueling Grounds | Academy Trialist"
 ]);
 
 const ALLOWED_CLIP_HOSTS = new Set([
@@ -263,7 +263,7 @@ export async function onRequestPost(context) {
           { name: "Competitive History & Clips", value: cleanExp, inline: false }
         ],
         footer: {
-          text: "KachiX Esports Portal // Season 2026",
+          text: "KachiX Esports Portal | Season 2026",
           icon_url: "https://kachix.pages.dev/assets/kachix-logo.png"
         },
         timestamp: new Date().toISOString()

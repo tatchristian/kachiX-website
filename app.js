@@ -20,7 +20,7 @@ const ROSTER_DATA = [
   {
     id: "156089121",
     name: "Kachi",
-    role: "Sovereign // Founder & Head IGL",
+    role: "Sovereign | Founder & Head IGL",
     division: "1v1",
     discord: "@KachiSovereign",
     kd: "4.82",
@@ -32,7 +32,7 @@ const ROSTER_DATA = [
   {
     id: "289410523",
     name: "Vexen",
-    role: "Vanguard // Co-Leader & Entry",
+    role: "Vanguard | Co-Leader & Entry",
     division: "Clan Wars",
     discord: "@VexenNoir",
     kd: "4.15",
@@ -44,7 +44,7 @@ const ROSTER_DATA = [
   {
     id: "412098734",
     name: "Akari",
-    role: "Crimson Blade // Frontline Anchor",
+    role: "Crimson Blade | Frontline Anchor",
     division: "2v2",
     discord: "@AkariLycoris",
     kd: "3.90",
@@ -56,7 +56,7 @@ const ROSTER_DATA = [
   {
     id: "539104812",
     name: "Shinji",
-    role: "Vanguard // Flank & Disruptor",
+    role: "Vanguard | Flank & Disruptor",
     division: "1v1",
     discord: "@ShinjiZeroKX",
     kd: "3.75",
@@ -68,7 +68,7 @@ const ROSTER_DATA = [
   {
     id: "678321904",
     name: "Ryujin",
-    role: "Striker // Duelist Specialist",
+    role: "Striker | Duelist Specialist",
     division: "1v1",
     discord: "@RyujinSlayerKX",
     kd: "4.20",
@@ -80,7 +80,7 @@ const ROSTER_DATA = [
   {
     id: "719283741",
     name: "Seraph",
-    role: "Main Roster // Mid-Range Support",
+    role: "Main Roster | Mid-Range Support",
     division: "2v2",
     discord: "@SeraphimKX",
     kd: "3.64",
@@ -92,7 +92,7 @@ const ROSTER_DATA = [
   {
     id: "834920112",
     name: "Kaito",
-    role: "Vanguard // Precision Lead",
+    role: "Vanguard | Precision Lead",
     division: "Clan Wars",
     discord: "@KaitoVanguard",
     kd: "3.88",
@@ -104,7 +104,7 @@ const ROSTER_DATA = [
   {
     id: "912049823",
     name: "Nyxia",
-    role: "Crimson Blade // Assassin Class",
+    role: "Crimson Blade | Assassin Class",
     division: "Clan Wars",
     discord: "@NyxiaCrimson",
     kd: "4.05",
@@ -116,7 +116,7 @@ const ROSTER_DATA = [
   {
     id: "984312098",
     name: "Zedric",
-    role: "Media Lead // Tournament Striker",
+    role: "Media Lead | Tournament Striker",
     division: "2v2",
     discord: "@ZedricClips",
     kd: "3.55",
@@ -268,7 +268,7 @@ function renderRoster() {
       <div class="duelist-spec-bar">
         <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
         <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge">${escapeHtml(player.weapon || 'Main')} // ${escapeHtml(player.badge || 'Elite')}</span>
+        <span class="spec-badge">${escapeHtml(player.weapon || 'Main')} | ${escapeHtml(player.badge || 'Elite')}</span>
       </div>
 
       <div class="card-bottom">
@@ -304,14 +304,14 @@ function renderLeadership() {
         <div class="player-meta">
           <h3 class="player-name">${escapeHtml(player.name)}</h3>
           <span class="player-role" style="font-weight: 800;">${escapeHtml(player.role)}</span>
-          <span class="player-division-tag">Executive Command // All Divisions</span>
+          <span class="player-division-tag">Executive Command | All Squads</span>
         </div>
       </div>
 
       <div class="duelist-spec-bar" style="border-left-color: #ef233c;">
         <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
         <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(player.weapon || 'Lead')} // ${escapeHtml(player.badge || 'Executive')}</span>
+        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(player.weapon || 'Lead')} | ${escapeHtml(player.badge || 'Executive')}</span>
       </div>
 
       <div class="card-bottom">
