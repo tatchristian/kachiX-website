@@ -455,18 +455,30 @@ function setupEventListeners() {
   setupBackgroundMusic();
 }
 
-// Background Music Toggle (Autoplay-safe, user-triggered, 25% default volume)
+// Background Music Player (Bottom-left corner, autoplay-safe, 25% default volume)
 function setupBackgroundMusic() {
-  const btn = document.getElementById("navAudioBtn");
+  const player = document.getElementById("cornerMusicPlayer");
+  const btn = document.getElementById("musicToggleBtn");
+  const statusEl = document.getElementById("musicStatusText");
+  const volumeSlider = document.getElementById("musicVolume");
   const audio = document.getElementById("bgMusic");
-  if (!btn || !audio) return;
+  if (!player || !btn || !audio) return;
 
-  audio.volume = 0.25;
+  audio.volume = volumeSlider ? Number(volumeSlider.value) / 100 : 0.25;
 
   const setPlayingState = (playing) => {
     btn.setAttribute("aria-pressed", String(playing));
-    btn.classList.toggle("is-playing", playing);
+    player.classList.toggle("is-playing", playing);
+    if (statusEl) {
+      statusEl.textContent = playing ? "PLAYING" : "PAUSED";
+    }
   };
+
+  if (volumeSlider) {
+    volumeSlider.addEventListener("input", () => {
+      audio.volume = Math.min(1, Math.max(0, Number(volumeSlider.value) / 100));
+    });
+  }
 
   btn.addEventListener("click", async () => {
     if (audio.paused) {
