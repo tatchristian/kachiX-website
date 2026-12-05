@@ -509,10 +509,10 @@ function setupBackgroundMusic() {
       const startTime = performance.now();
       const step = (now) => {
         const t = Math.min(1, (now - startTime) / durationMs);
-        // Perceptual (logarithmic-like) curve so volume feathers smoothly into/out of silence
+        // Gentle curve: fade-in rises softly; fade-out preserves ~70% volume at midpoint so the last note rings clearly
         const shaped = isFadingIn
-          ? Math.pow(t, 2.4)
-          : 1 - Math.pow(1 - t, 2.6);
+          ? Math.pow(t, 2.0)
+          : Math.pow(t, 1.8);
         audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * shaped));
         if (t < 1) {
           fadeRafId = requestAnimationFrame(step);
@@ -642,7 +642,7 @@ function setupBackgroundMusic() {
           endingFadeStarted = false;
           cancelFade();
           audio.volume = getTargetVolume();
-          audio.currentTime = Math.max(0, audio.duration - 4.0);
+          audio.currentTime = Math.max(0, audio.duration - 5.5);
         }
       };
       if (Number.isFinite(audio.duration) && audio.duration > 6) {
@@ -657,9 +657,9 @@ function setupBackgroundMusic() {
     if (audio.paused || isTransitioning || endingFadeStarted) return;
     if (Number.isFinite(audio.duration) && audio.duration > 6) {
       const remaining = audio.duration - audio.currentTime;
-      if (remaining > 0 && remaining <= 1.8) {
+      if (remaining > 0 && remaining <= 4.0) {
         endingFadeStarted = true;
-        fadeVolumeTo(0, Math.max(500, Math.round(remaining * 950)));
+        fadeVolumeTo(0, Math.max(800, Math.round(remaining * 950)));
       }
     }
   });
