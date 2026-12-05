@@ -4432,9 +4432,15 @@ body.wallpaper-mode .corner-music-player {
     bottom: 14px;
     left: 14px;
     padding: 7px 10px;
+    gap: 8px;
+    max-width: calc(100vw - 28px);
+  }
+  .corner-music-body {
+    gap: 8px;
+    max-width: 240px;
   }
   .corner-music-volume {
-    display: none;
+    width: 52px;
   }
 }
 
