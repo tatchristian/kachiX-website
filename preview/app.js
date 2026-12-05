@@ -11,7 +11,7 @@ const KACHIX_CONFIG = {
   primaryDomain: "kachix.pages.dev",
   season: "SEASON 2026",
   discordInvite: "https://discord.gg/kachix",
-  robloxGroup: "https://www.roblox.com/groups/34892019/KachiX-Official",
+  robloxGroup: "https://www.roblox.com/communities/978167129/KachiX-Clan#!/about",
   tryoutEndpoint: "/api/tryout"
 };
 
