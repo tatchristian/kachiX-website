@@ -476,15 +476,68 @@ function setupBackgroundMusic() {
   if (!player || !btn || !audio || !MUSIC_TRACKS.length) return;
 
   const prefix = audio.getAttribute("data-asset-prefix") || "";
+  const eqBars = Array.from(player.querySelectorAll(".eq-bar"));
+  const IDLE_HEIGHTS = [4, 7, 5, 6];
+  const FREQ_BINS = [1, 3, 6, 10]; // Bass, low-mid, high-mid, treble
   let currentTrackIndex = 0;
+  let audioCtx = null;
+  let analyser = null;
+  let freqData = null;
+  let rafId = null;
 
   audio.volume = volumeSlider ? Number(volumeSlider.value) / 100 : 0.25;
+
+  const initAudioAnalyser = () => {
+    if (audioCtx) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      audioCtx = new AudioCtx();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.72;
+      const source = audioCtx.createMediaElementSource(audio);
+      source.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+    } catch {
+      analyser = null;
+    }
+  };
+
+  const renderEqFrame = () => {
+    if (!analyser || !freqData || audio.paused) return;
+    analyser.getByteFrequencyData(freqData);
+    eqBars.forEach((bar, idx) => {
+      const level = freqData[FREQ_BINS[idx]] || 0;
+      const heightPx = 3 + Math.round((level / 255) * 17);
+      bar.style.height = `${heightPx}px`;
+      bar.style.opacity = (0.55 + (level / 255) * 0.45).toFixed(2);
+    });
+    rafId = requestAnimationFrame(renderEqFrame);
+  };
+
+  const stopEqLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    eqBars.forEach((bar, idx) => {
+      bar.style.height = `${IDLE_HEIGHTS[idx] || 4}px`;
+      bar.style.opacity = "";
+    });
+  };
 
   const setPlayingState = (playing) => {
     btn.setAttribute("aria-pressed", String(playing));
     player.classList.toggle("is-playing", playing);
     if (statusEl) {
       statusEl.textContent = playing ? "PLAYING" : "PAUSED";
+    }
+    if (playing) {
+      if (!rafId && analyser) renderEqFrame();
+    } else {
+      stopEqLoop();
     }
   };
 
@@ -497,6 +550,8 @@ function setupBackgroundMusic() {
 
     if (autoPlay) {
       try {
+        initAudioAnalyser();
+        if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
         await audio.play();
         setPlayingState(true);
       } catch {
@@ -541,6 +596,8 @@ function setupBackgroundMusic() {
   btn.addEventListener("click", async () => {
     if (audio.paused) {
       try {
+        initAudioAnalyser();
+        if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
         await audio.play();
         setPlayingState(true);
       } catch (err) {
