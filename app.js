@@ -505,12 +505,15 @@ function setupBackgroundMusic() {
     new Promise((resolve) => {
       cancelFade();
       const startVol = audio.volume;
+      const isFadingIn = target > startVol;
       const startTime = performance.now();
       const step = (now) => {
         const t = Math.min(1, (now - startTime) / durationMs);
-        // Gentle cosine S-curve for silky, non-abrupt volume fades
-        const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
-        audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * eased));
+        // Perceptual (logarithmic-like) curve so volume feathers smoothly into/out of silence
+        const shaped = isFadingIn
+          ? Math.pow(t, 2.4)
+          : 1 - Math.pow(1 - t, 2.6);
+        audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * shaped));
         if (t < 1) {
           fadeRafId = requestAnimationFrame(step);
         } else {
