@@ -508,8 +508,8 @@ function setupBackgroundMusic() {
       const startTime = performance.now();
       const step = (now) => {
         const t = Math.min(1, (now - startTime) / durationMs);
-        // Smooth ease-in-out curve
-        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        // Gentle cosine S-curve for silky, non-abrupt volume fades
+        const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
         audio.volume = Math.min(1, Math.max(0, startVol + (target - startVol) * eased));
         if (t < 1) {
           fadeRafId = requestAnimationFrame(step);
@@ -583,7 +583,7 @@ function setupBackgroundMusic() {
     endingFadeStarted = false;
 
     if (!audio.paused && audio.volume > 0.01) {
-      await fadeVolumeTo(0, 400);
+      await fadeVolumeTo(0, 900);
     }
 
     currentTrackIndex = (index + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
@@ -599,7 +599,7 @@ function setupBackgroundMusic() {
         audio.volume = 0;
         await audio.play();
         setPlayingState(true);
-        fadeVolumeTo(getTargetVolume(), 700);
+        fadeVolumeTo(getTargetVolume(), 2000);
       } catch {
         audio.volume = getTargetVolume();
         setPlayingState(false);
@@ -635,14 +635,14 @@ function setupBackgroundMusic() {
         setPlayingState(true);
       }
       const jumpToEnd = () => {
-        if (Number.isFinite(audio.duration) && audio.duration > 3) {
+        if (Number.isFinite(audio.duration) && audio.duration > 6) {
           endingFadeStarted = false;
           cancelFade();
           audio.volume = getTargetVolume();
-          audio.currentTime = Math.max(0, audio.duration - 2.8);
+          audio.currentTime = Math.max(0, audio.duration - 5.5);
         }
       };
-      if (Number.isFinite(audio.duration) && audio.duration > 3) {
+      if (Number.isFinite(audio.duration) && audio.duration > 6) {
         jumpToEnd();
       } else {
         audio.addEventListener("loadedmetadata", jumpToEnd, { once: true });
@@ -652,11 +652,11 @@ function setupBackgroundMusic() {
 
   audio.addEventListener("timeupdate", () => {
     if (audio.paused || isTransitioning || endingFadeStarted) return;
-    if (Number.isFinite(audio.duration) && audio.duration > 3) {
+    if (Number.isFinite(audio.duration) && audio.duration > 6) {
       const remaining = audio.duration - audio.currentTime;
-      if (remaining > 0 && remaining <= 1.2) {
+      if (remaining > 0 && remaining <= 4.0) {
         endingFadeStarted = true;
-        fadeVolumeTo(0, Math.max(300, Math.round(remaining * 900)));
+        fadeVolumeTo(0, Math.max(800, Math.round(remaining * 950)));
       }
     }
   });
@@ -692,7 +692,7 @@ function setupBackgroundMusic() {
         audio.volume = 0;
         await audio.play();
         setPlayingState(true);
-        fadeVolumeTo(getTargetVolume(), 600);
+        fadeVolumeTo(getTargetVolume(), 1800);
       } catch (err) {
         audio.volume = getTargetVolume();
         setPlayingState(false);
@@ -702,7 +702,7 @@ function setupBackgroundMusic() {
       }
     } else {
       isTransitioning = true;
-      await fadeVolumeTo(0, 450);
+      await fadeVolumeTo(0, 900);
       audio.pause();
       audio.volume = getTargetVolume();
       setPlayingState(false);
