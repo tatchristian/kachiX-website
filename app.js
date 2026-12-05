@@ -455,10 +455,11 @@ function setupEventListeners() {
   setupBackgroundMusic();
 }
 
-// Background Music Player (Bottom-left corner, autoplay-safe, 25% default volume)
+// Background Music Player (Bottom-left corner, collapsible, autoplay-safe, 25% default volume)
 function setupBackgroundMusic() {
   const player = document.getElementById("cornerMusicPlayer");
   const btn = document.getElementById("musicToggleBtn");
+  const collapseBtn = document.getElementById("musicCollapseBtn");
   const statusEl = document.getElementById("musicStatusText");
   const volumeSlider = document.getElementById("musicVolume");
   const audio = document.getElementById("bgMusic");
@@ -473,6 +474,14 @@ function setupBackgroundMusic() {
       statusEl.textContent = playing ? "PLAYING" : "PAUSED";
     }
   };
+
+  if (collapseBtn) {
+    collapseBtn.addEventListener("click", () => {
+      const collapsed = player.classList.toggle("is-collapsed");
+      collapseBtn.setAttribute("aria-expanded", String(!collapsed));
+      collapseBtn.title = collapsed ? "Show player" : "Hide player";
+    });
+  }
 
   if (volumeSlider) {
     volumeSlider.addEventListener("input", () => {

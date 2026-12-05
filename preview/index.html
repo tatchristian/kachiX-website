@@ -1195,11 +1195,18 @@
         <rect x="14" y="4" width="4" height="16"></rect>
       </svg>
     </button>
-    <div class="corner-music-meta">
-      <span class="corner-music-title">KachiX Theme</span>
-      <span class="corner-music-status" id="musicStatusText">PAUSED</span>
+    <div class="corner-music-body" id="musicPlayerBody">
+      <div class="corner-music-meta">
+        <span class="corner-music-title">KachiX Theme</span>
+        <span class="corner-music-status" id="musicStatusText">PAUSED</span>
+      </div>
+      <input type="range" class="corner-music-volume" id="musicVolume" min="0" max="100" value="25" aria-label="Music volume" title="Volume">
     </div>
-    <input type="range" class="corner-music-volume" id="musicVolume" min="0" max="100" value="25" aria-label="Music volume" title="Volume">
+    <button type="button" class="corner-music-collapse" id="musicCollapseBtn" aria-expanded="true" aria-label="Hide or show music player" title="Hide player">
+      <svg class="collapse-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
   </aside>
 
   <audio id="bgMusic" loop preload="none">
