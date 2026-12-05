@@ -15,13 +15,13 @@ const KACHIX_CONFIG = {
   tryoutEndpoint: "/api/tryout"
 };
 
-// Verified Main Roster Data
+// Verified Main Roster Data (Roblox Dueling Grounds)
 const ROSTER_DATA = [
   {
     id: "156089121",
     name: "Kachi",
     role: "Sovereign // Founder & Head IGL",
-    division: "BedWars",
+    division: "1v1",
     discord: "@KachiSovereign",
     kd: "4.82",
     winRate: "96.4%",
@@ -33,7 +33,7 @@ const ROSTER_DATA = [
     id: "289410523",
     name: "Vexen",
     role: "Vanguard // Co-Leader & Entry",
-    division: "BedWars",
+    division: "Clan Wars",
     discord: "@VexenNoir",
     kd: "4.15",
     winRate: "94.8%",
@@ -45,23 +45,23 @@ const ROSTER_DATA = [
     id: "412098734",
     name: "Akari",
     role: "Crimson Blade // Frontline Anchor",
-    division: "Blox Fruits",
+    division: "2v2",
     discord: "@AkariLycoris",
     kd: "3.90",
     winRate: "92.1%",
-    weapon: "Triple Yoru",
-    badge: "30M Bounty",
+    weapon: "Dual Katanas",
+    badge: "Rank #12",
     isLeader: false
   },
   {
     id: "539104812",
     name: "Shinji",
     role: "Vanguard // Flank & Disruptor",
-    division: "Blade Ball",
+    division: "1v1",
     discord: "@ShinjiZeroKX",
     kd: "3.75",
     winRate: "91.5%",
-    weapon: "Infinity Ball",
+    weapon: "Crimson Naginata",
     badge: "Top 50 Global",
     isLeader: false
   },
@@ -69,11 +69,11 @@ const ROSTER_DATA = [
     id: "678321904",
     name: "Ryujin",
     role: "Striker // Duelist Specialist",
-    division: "TSB",
+    division: "1v1",
     discord: "@RyujinSlayerKX",
     kd: "4.20",
     winRate: "95.0%",
-    weapon: "Garou / Saitama",
+    weapon: "Oni Odachi",
     badge: "Diamond Duelist",
     isLeader: false
   },
@@ -81,7 +81,7 @@ const ROSTER_DATA = [
     id: "719283741",
     name: "Seraph",
     role: "Main Roster // Mid-Range Support",
-    division: "BedWars",
+    division: "2v2",
     discord: "@SeraphimKX",
     kd: "3.64",
     winRate: "89.8%",
@@ -92,12 +92,12 @@ const ROSTER_DATA = [
   {
     id: "834920112",
     name: "Kaito",
-    role: "Vanguard // Precision Sniper",
-    division: "Blox Fruits",
+    role: "Vanguard // Precision Lead",
+    division: "Clan Wars",
     discord: "@KaitoVanguard",
     kd: "3.88",
     winRate: "93.4%",
-    weapon: "Soul Guitar",
+    weapon: "Shadow Blade",
     badge: "Precision Lead",
     isLeader: false
   },
@@ -105,11 +105,11 @@ const ROSTER_DATA = [
     id: "912049823",
     name: "Nyxia",
     role: "Crimson Blade // Assassin Class",
-    division: "TSB",
+    division: "Clan Wars",
     discord: "@NyxiaCrimson",
     kd: "4.05",
     winRate: "94.0%",
-    weapon: "Atomic Slash",
+    weapon: "Phantom Scythe",
     badge: "Elite Slayer",
     isLeader: false
   },
@@ -117,7 +117,7 @@ const ROSTER_DATA = [
     id: "984312098",
     name: "Zedric",
     role: "Media Lead // Tournament Striker",
-    division: "Blade Ball",
+    division: "2v2",
     discord: "@ZedricClips",
     kd: "3.55",
     winRate: "88.9%",
@@ -142,15 +142,14 @@ document.addEventListener("DOMContentLoaded", () => {
 function getDuelistAvatarHtml(player) {
   const initials = player.name.slice(0, 2).toUpperCase();
   
-  // Tactical visor and accent colors customized per competitive division
+  // Tactical visor and accent colors customized per Dueling Grounds squad
   const divisionAccents = {
-    "BedWars": { stroke: "#ef233c", visor: "#ff4d6d", glow: "rgba(239, 35, 60, 0.5)" },
-    "Blox Fruits": { stroke: "#ff5964", visor: "#ff8fa3", glow: "rgba(255, 89, 100, 0.5)" },
-    "Blade Ball": { stroke: "#e63946", visor: "#ff758f", glow: "rgba(230, 57, 70, 0.5)" },
-    "TSB": { stroke: "#d90429", visor: "#ff4d6d", glow: "rgba(217, 4, 41, 0.5)" }
+    "1v1": { stroke: "#ef233c", visor: "#ff4d6d", glow: "rgba(239, 35, 60, 0.5)" },
+    "2v2": { stroke: "#ff5964", visor: "#ff8fa3", glow: "rgba(255, 89, 100, 0.5)" },
+    "Clan Wars": { stroke: "#d90429", visor: "#ff4d6d", glow: "rgba(217, 4, 41, 0.5)" }
   };
   
-  const accent = divisionAccents[player.division] || divisionAccents["BedWars"];
+  const accent = divisionAccents[player.division] || divisionAccents["1v1"];
   
   return `
     <div class="avatar-duelist-box">

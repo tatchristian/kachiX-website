@@ -1,20 +1,20 @@
 # KachiX Official Clan Portal
 
-> KachiX [KX] is a premier competitive Roblox esports organization and dueling order founded in 2026. Specializing in mechanical mastery, competitive scrims, and tournament victory across Roblox dueling and arena battlegrounds.
+> KachiX [KX] is a competitive Roblox Dueling Grounds clan founded in 2026. Specializing in 1v1 mechanics, clan wars, and tournament scrims in Roblox Dueling Grounds.
 
 ## Core Identity & Operations
 - Organization: KachiX Esports [KX]
+- Primary Game: Roblox Dueling Grounds
 - Founder & Sovereign: Kachi
 - Season: Season 2026
-- Primary Portal: https://kachixofficial.netlify.app/
+- Primary Portal: https://kachix.pages.dev/
 - Official Roblox Group: https://www.roblox.com/communities/978167129/KachiX-Clan#!/about
 - Official Discord Server: https://discord.gg/kachix
 
-## Active Competitive Divisions
-- BedWars Division: Ranked competitive squads and frontline entries.
-- Blox Fruits Division: High-tier PvP mechanics, sword duels, and fruit masteries.
-- Blade Ball Division: Reflex clash timing, speed mechanics, and tournament brackets.
-- The Strongest Battlegrounds (TSB) Division: Close-quarters combat, combo execution, and tournament duels.
+## Active Dueling Grounds Squads
+- 1v1 Duelists: Ranked 1v1 specialists and tournament bracket contenders.
+- 2v2 Squads: Coordinated duo synergy and team scrimmage pairings.
+- Clan War Vanguard: Core 3v3/5v5 roster representing KachiX in clan wars.
 
 ## Clan Leadership
 - Kachi: Sovereign // Founder & Head IGL

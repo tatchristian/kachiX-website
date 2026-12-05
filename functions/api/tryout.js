@@ -6,10 +6,10 @@
  */
 
 const ALLOWED_ROLES = new Set([
-  "BedWars // Duelist",
-  "Blox Fruits // Anchor",
-  "Blade Ball // Vanguard",
-  "TSB // Striker"
+  "Dueling Grounds // 1v1 Duelist",
+  "Dueling Grounds // 2v2 Squad",
+  "Dueling Grounds // Frontline Vanguard",
+  "Dueling Grounds // Academy Trialist"
 ]);
 
 const ALLOWED_CLIP_HOSTS = new Set([

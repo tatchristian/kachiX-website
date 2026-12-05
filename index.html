@@ -52,7 +52,7 @@
     "url": "https://kachix.pages.dev",
     "logo": "https://kachix.pages.dev/assets/kachix-logo.png",
     "image": "https://kachix.pages.dev/assets/kachix-logo.png",
-    "description": "Premier Roblox esports organization dominating competitive BedWars, Blox Fruits, Blade Ball, and The Strongest Battlegrounds.",
+    "description": "Competitive Roblox Dueling Grounds clan specializing in 1v1 duels, 2v2 squads, and clan wars.",
     "founder": {
       "@type": "Person",
       "name": "Kachi",
@@ -355,7 +355,7 @@
         </h1>
 
         <p class="hero-subtitle">
-          The premier competitive clan across Roblox Dueling Grounds, BedWars, and arena battlegrounds. Precision in mechanics, undisputed in tournament victory.
+          The premier competitive clan in Roblox Dueling Grounds. Precision in mechanics, undisputed in 1v1s and clan war victory.
         </p>
 
         <!-- Pass 1 Fix: Single Glowing Primary Action -->
@@ -406,8 +406,8 @@
               </svg>
               <span class="hub-card-tag">ROBLOX GROUP HQ</span>
             </div>
-            <div class="hq-stat-number" data-counter="4">4</div>
-            <div class="hq-stat-desc">active competitive divisions [KX]</div>
+            <div class="hq-stat-number" data-counter="3">3</div>
+            <div class="hq-stat-desc">active Dueling Grounds squads [KX]</div>
             <div class="hq-role-tags">
               <span class="role-pill"><span class="dot-red"></span> FOUNDER</span>
               <span class="role-pill"><span class="dot-red"></span> CAPTAIN</span>
@@ -434,25 +434,25 @@
               <div class="scrim-item">
                 <span class="match-badge badge-win">W</span>
                 <span class="match-rival">vs Phantom Syndicate</span>
-                <span class="match-game">BedWars</span>
+                <span class="match-game">1v1 FT5</span>
                 <span class="match-score">3–1</span>
               </div>
               <div class="scrim-item">
                 <span class="match-badge badge-loss">L</span>
                 <span class="match-rival">vs Neon Reapers</span>
-                <span class="match-game">Arsenal Series</span>
+                <span class="match-game">3v3 Clan War</span>
                 <span class="match-score">2–3</span>
               </div>
               <div class="scrim-item">
                 <span class="match-badge badge-win">W</span>
                 <span class="match-rival">vs Obsidian Order</span>
-                <span class="match-game">Blox Fruits</span>
+                <span class="match-game">2v2 Ranked</span>
                 <span class="match-score">5–2</span>
               </div>
               <div class="scrim-item">
                 <span class="match-badge badge-win">W</span>
                 <span class="match-rival">vs Void Tribe</span>
-                <span class="match-game">Rivals</span>
+                <span class="match-game">5v5 Elimination</span>
                 <span class="match-score">3–0</span>
               </div>
             </div>
@@ -542,7 +542,7 @@
         <span class="section-eyebrow">// CLAN BRIEFING // FOUNDATION &amp; OBJECTIVE</span>
         <h2 class="section-title about-title" id="aboutTitle">The KachiX Standard</h2>
         <p class="about-body">
-          Founded by Sovereign Kachi, KachiX is an elite Roblox esports organization committed to tactical supremacy across high-stakes arenas. Operating elite squads in BedWars, Blox Fruits, Blade Ball, and The Strongest Battlegrounds, our roster enforces disciplined frame mechanics, regular scrim schedules, and aggressive tournament execution. Every roster position is earned through verified scrim combat and tracked by executive leadership.
+          Founded by Sovereign Kachi, KachiX is an elite Roblox Dueling Grounds clan committed to mechanical supremacy in high-stakes arenas. Operating dedicated 1v1, 2v2, and clan war squads in Dueling Grounds, our roster enforces disciplined frame mechanics, regular scrim schedules, and aggressive tournament execution. Every roster position is earned through verified scrim combat and tracked by executive leadership.
         </p>
       </div>
     </section>
@@ -559,12 +559,11 @@
 
       <!-- Controls: Filter & Search -->
       <div class="roster-controls">
-        <div class="division-pills" role="tablist" aria-label="Filter roster by division">
-          <button class="pill-btn active" data-division="all" role="tab" aria-selected="true" aria-label="Show all divisions">All Divisions</button>
-          <button class="pill-btn" data-division="BedWars" role="tab" aria-selected="false" aria-label="Show BedWars division">BedWars</button>
-          <button class="pill-btn" data-division="Blox Fruits" role="tab" aria-selected="false" aria-label="Show Blox Fruits division">Blox Fruits</button>
-          <button class="pill-btn" data-division="Blade Ball" role="tab" aria-selected="false" aria-label="Show Blade Ball division">Blade Ball</button>
-          <button class="pill-btn" data-division="TSB" role="tab" aria-selected="false" aria-label="Show The Strongest Battlegrounds division">TSB</button>
+        <div class="division-pills" role="tablist" aria-label="Filter roster by squad">
+          <button class="pill-btn active" data-division="all" role="tab" aria-selected="true" aria-label="Show all squads">All Duelists</button>
+          <button class="pill-btn" data-division="1v1" role="tab" aria-selected="false" aria-label="Show 1v1 Duelists">1v1 Duelists</button>
+          <button class="pill-btn" data-division="2v2" role="tab" aria-selected="false" aria-label="Show 2v2 Squads">2v2 Squads</button>
+          <button class="pill-btn" data-division="Clan Wars" role="tab" aria-selected="false" aria-label="Show Clan Wars Vanguard">Clan Wars</button>
         </div>
 
         <div class="search-box">
@@ -664,13 +663,13 @@
               </div>
 
               <div class="form-group">
-                <label for="tryoutRole">PRIMARY GAME / ROLE</label>
+                <label for="tryoutRole">PRIMARY ROLE</label>
                 <select id="tryoutRole" class="tryout-input" required>
-                  <option value="" disabled selected>Select your main</option>
-                  <option value="BedWars // Duelist">BedWars // Duelist</option>
-                  <option value="Blox Fruits // Anchor">Blox Fruits // Frontline Anchor</option>
-                  <option value="Blade Ball // Vanguard">Blade Ball // Vanguard</option>
-                  <option value="TSB // Striker">TSB // Striker Specialist</option>
+                  <option value="" disabled selected>Select your Dueling Grounds role</option>
+                  <option value="Dueling Grounds // 1v1 Duelist">Dueling Grounds // 1v1 Duelist</option>
+                  <option value="Dueling Grounds // 2v2 Squad">Dueling Grounds // 2v2 Squad</option>
+                  <option value="Dueling Grounds // Frontline Vanguard">Dueling Grounds // Frontline Vanguard</option>
+                  <option value="Dueling Grounds // Academy Trialist">Dueling Grounds // Academy Trialist</option>
                 </select>
               </div>
 
@@ -774,7 +773,7 @@
 
       <!-- Legal & Fair Use Disclaimer -->
       <div class="footer-disclaimer">
-        Disclaimer: KachiX is an independent esports team and gaming clan. KachiX is not affiliated with, endorsed by, or sponsored by Roblox Corporation, Easy.gg, or any featured game developer. Roblox and associated trademarks are property of Roblox Corporation.
+        Disclaimer: KachiX is an independent esports team and gaming clan. KachiX is not affiliated with, endorsed by, or sponsored by Roblox Corporation or the developers of Roblox Dueling Grounds. Roblox and associated trademarks are property of Roblox Corporation.
       </div>
     </div>
   </footer>
