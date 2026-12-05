@@ -15,8 +15,8 @@ const KACHIX_CONFIG = {
   tryoutEndpoint: "/api/tryout"
 };
 
-// Verified Main Roster Data (Roblox Dueling Grounds)
-const ROSTER_DATA = [
+// Verified Main Roster Data (Fallback until Discord bot syncs to Cloudflare KV)
+let ROSTER_DATA = [
   {
     id: "156089121",
     name: "Kachi",
@@ -272,12 +272,12 @@ function renderRoster() {
       </div>
 
       <div class="card-bottom">
-        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${player.name}'s Discord handle: ${player.discord}">
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle: ${escapeHtml(player.discord)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
           <span>${escapeHtml(player.discord)}</span>
         </button>
 
-        <a href="https://www.roblox.com/users/${player.id}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${player.name}'s official Roblox profile">
+        <a href="https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s official Roblox profile">
           <span class="sr-only">View ${escapeHtml(player.name)}'s official Roblox profile</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </a>
@@ -315,10 +315,10 @@ function renderLeadership() {
       </div>
 
       <div class="card-bottom">
-        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${player.name}'s Discord handle">
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle">
           <span>${escapeHtml(player.discord)}</span>
         </button>
-        <a href="https://www.roblox.com/users/${player.id}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${player.name}'s Roblox profile">
+        <a href="https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s Roblox profile">
           <span class="sr-only">View ${escapeHtml(player.name)}'s Roblox profile</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </a>
@@ -454,6 +454,23 @@ function setupEventListeners() {
 
   setupStatCounters();
   setupBackgroundMusic();
+  loadLiveClanData();
+}
+
+// Hydrate roster from Cloudflare KV (/api/clan-data) when Discord bot sync is active
+async function loadLiveClanData() {
+  try {
+    const res = await fetch("/api/clan-data", { headers: { Accept: "application/json" } });
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (payload?.ok && payload?.synced && Array.isArray(payload.data?.roster) && payload.data.roster.length > 0) {
+      ROSTER_DATA = payload.data.roster;
+      renderRoster();
+      renderLeadership();
+    }
+  } catch {
+    // Silent fallback to built-in ROSTER_DATA on localhost or before KV sync is connected
+  }
 }
 
 // Background Music Playlist (add more MP3s in assets/ to enable multi-track skipping)
@@ -967,8 +984,10 @@ function setupInlineTryoutForm() {
       console.warn("Tryout API notice:", err);
     }
 
-    // Record submission timestamp for client-side rate limit
-    localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+    // Record submission timestamp only when the server actually delivered to Discord
+    if (delivered) {
+      localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+    }
 
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -987,54 +1006,6 @@ function setupInlineTryoutForm() {
     }, 900);
 
     form.reset();
-  });
-}
-
-// Global Mouse Cursor Crimson Glow Follower & Interactive Tab Intensifier
-function setupGlobalCursorGlow() {
-  const glow = document.getElementById("globalCursorGlow");
-  if (!glow) return;
-
-  let mouseX = window.innerWidth / 2;
-  let mouseY = window.innerHeight / 2;
-  let curX = mouseX;
-  let curY = mouseY;
-  let isTicking = false;
-
-  window.addEventListener("mousemove", (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    if (!isTicking) {
-      requestAnimationFrame(updateCursorPosition);
-      isTicking = true;
-    }
-  }, { passive: true });
-
-  function updateCursorPosition() {
-    curX += (mouseX - curX) * 0.22;
-    curY += (mouseY - curY) * 0.22;
-    glow.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`;
-
-    if (Math.abs(mouseX - curX) > 0.4 || Math.abs(mouseY - curY) > 0.4) {
-      requestAnimationFrame(updateCursorPosition);
-    } else {
-      isTicking = false;
-    }
-  }
-
-  // Interactive targets: tabs, nav links, buttons, cards, pills
-  const interactiveSelector = ".nav-link, .mobile-nav-link, .pill-btn, [role='tab'], .player-card, .glass-panel, .tryouts-form-card, .btn, .style-switcher-btn, .discord-chip, .hub-card, .match-card";
-
-  document.addEventListener("mouseover", (e) => {
-    if (e.target.closest(interactiveSelector)) {
-      glow.classList.add("hovering-element");
-    }
-  });
-
-  document.addEventListener("mouseout", (e) => {
-    if (e.target.closest(interactiveSelector)) {
-      glow.classList.remove("hovering-element");
-    }
   });
 }
 
@@ -1094,241 +1065,4 @@ function setupStatCounters() {
   }, { threshold: 0.25 });
 
   counterElements.forEach(el => observer.observe(el));
-}
-
-// Tactical Command Palette Engine (Ctrl+K / Cmd+K / Quick Search)
-function setupCommandPalette() {
-  const palette = document.getElementById("commandPalette");
-  const input = document.getElementById("commandInput");
-  const resultsContainer = document.getElementById("commandResults");
-  const navTrigger = document.getElementById("navSearchTrigger");
-  if (!palette || !input || !resultsContainer) return;
-
-  // Monochrome SVG Icons for Command Palette (no emojis)
-  const CMD_ICONS = {
-    duelist: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path><path d="m13 19 6 2 2-6-4-4"></path><path d="M9.5 6.5 21 18v3h-3L6.5 9.5"></path></svg>`,
-    shield: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
-    bolt: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
-    target: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>`,
-    flame: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
-    apply: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`,
-    discord: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
-    hub: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`
-  };
-
-  // Build searchable index of items
-  const items = [
-    // Roster Duelists
-    ...ROSTER_DATA.map(p => ({
-      type: "duelist",
-      title: p.name,
-      subtitle: `${p.role} // [KX] ${p.division}`,
-      badge: `KD ${p.kd}`,
-      icon: CMD_ICONS.duelist,
-      action: () => {
-        const tabBtn = document.querySelector(`.pill-btn[data-division="${p.division}"]`);
-        if (tabBtn) tabBtn.click();
-        setTimeout(() => {
-          const card = document.querySelector(`[data-player-id="${p.id}"]`);
-          if (card) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            card.style.boxShadow = "0 0 40px rgba(239, 35, 60, 0.8), 0 0 0 2px #ef233c";
-            setTimeout(() => { card.style.boxShadow = ""; }, 1800);
-          }
-        }, 150);
-      }
-    })),
-    // Dueling Grounds Squads
-    {
-      type: "division",
-      title: "1v1 Duelists",
-      subtitle: "Ranked 1v1 Specialists in Dueling Grounds",
-      badge: "SQUAD",
-      icon: CMD_ICONS.duelist,
-      action: () => {
-        document.querySelector('.pill-btn[data-division="1v1"]')?.click();
-        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
-      }
-    },
-    {
-      type: "division",
-      title: "2v2 Squads",
-      subtitle: "Coordinated Duo Synergy & Scrims",
-      badge: "SQUAD",
-      icon: CMD_ICONS.shield,
-      action: () => {
-        document.querySelector('.pill-btn[data-division="2v2"]')?.click();
-        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
-      }
-    },
-    {
-      type: "division",
-      title: "Clan Wars Vanguard",
-      subtitle: "3v3 & 5v5 Competitive Clan War Roster",
-      badge: "SQUAD",
-      icon: CMD_ICONS.flame,
-      action: () => {
-        document.querySelector('.pill-btn[data-division="Clan Wars"]')?.click();
-        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
-      }
-    },
-    // Quick Jumps
-    {
-      type: "jump",
-      title: "Submit Tryouts Audition",
-      subtitle: "Official Candidate Application Terminal",
-      badge: "APPLY",
-      icon: CMD_ICONS.apply,
-      action: () => {
-        document.getElementById("tryouts")?.scrollIntoView({ behavior: "smooth" });
-        document.getElementById("tryoutRoblox")?.focus();
-      }
-    },
-    {
-      type: "jump",
-      title: "Join Official Discord",
-      subtitle: "discord.gg/kachix // Scrim Hub",
-      badge: "LINK",
-      icon: CMD_ICONS.discord,
-      action: () => {
-        window.open("https://discord.gg/kachix", "_blank", "noopener,noreferrer");
-      }
-    },
-    {
-      type: "jump",
-      title: "Clan Intelligence & Operations",
-      subtitle: "Roblox Group HQ & War Room Scrims",
-      badge: "HUB",
-      icon: CMD_ICONS.hub,
-      action: () => {
-        document.getElementById("clan-hub")?.scrollIntoView({ behavior: "smooth" });
-      }
-    }
-  ];
-
-  let filteredItems = [...items];
-  let selectedIndex = 0;
-
-  function renderResults() {
-    if (!filteredItems.length) {
-      resultsContainer.innerHTML = `
-        <div style="padding: 24px; text-align: center; color: var(--color-text-muted); font-size: 0.875rem;">
-          No matching tactical records found for "${escapeHtml(input.value)}"
-        </div>
-      `;
-      return;
-    }
-
-    resultsContainer.innerHTML = filteredItems.map((item, idx) => `
-      <div class="command-item ${idx === selectedIndex ? 'selected' : ''}" data-idx="${idx}" role="option" aria-selected="${idx === selectedIndex}">
-        <div class="command-item-left">
-          <div class="command-item-icon">${item.icon}</div>
-          <div>
-            <div class="command-item-title">${escapeHtml(item.title)}</div>
-            <div class="command-item-subtitle">${escapeHtml(item.subtitle)}</div>
-          </div>
-        </div>
-        <span class="command-item-badge">${escapeHtml(item.badge)}</span>
-      </div>
-    `).join("");
-
-    resultsContainer.querySelectorAll(".command-item").forEach(el => {
-      el.addEventListener("click", () => {
-        const idx = parseInt(el.getAttribute("data-idx"), 10);
-        executeItem(idx);
-      });
-    });
-  }
-
-  function executeItem(idx) {
-    if (filteredItems[idx]) {
-      closePalette();
-      filteredItems[idx].action();
-    }
-  }
-
-  function openPalette() {
-    palette.style.display = "flex";
-    input.value = "";
-    filteredItems = [...items];
-    selectedIndex = 0;
-    renderResults();
-    setTimeout(() => input.focus(), 60);
-  }
-
-  function closePalette() {
-    palette.style.display = "none";
-  }
-
-  // Trigger bindings
-  if (navTrigger) {
-    navTrigger.addEventListener("click", openPalette);
-    navTrigger.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openPalette();
-      }
-    });
-  }
-
-  // Keyboard shortcut Ctrl+K or Cmd+K or "/"
-  window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (palette.style.display === "flex") {
-        closePalette();
-      } else {
-        openPalette();
-      }
-    } else if (e.key === "Escape" && palette.style.display === "flex") {
-      closePalette();
-    }
-  });
-
-  palette.addEventListener("click", (e) => {
-    if (e.target === palette) closePalette();
-  });
-
-  // Filter input typing
-  input.addEventListener("input", () => {
-    const q = input.value.trim().toLowerCase();
-    if (!q) {
-      filteredItems = [...items];
-    } else {
-      filteredItems = items.filter(it =>
-        it.title.toLowerCase().includes(q) ||
-        it.subtitle.toLowerCase().includes(q) ||
-        it.badge.toLowerCase().includes(q)
-      );
-    }
-    selectedIndex = 0;
-    renderResults();
-  });
-
-  // Keyboard navigation up / down / enter
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (filteredItems.length) {
-        selectedIndex = (selectedIndex + 1) % filteredItems.length;
-        renderResults();
-        ensureVisible();
-      }
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (filteredItems.length) {
-        selectedIndex = (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
-        renderResults();
-        ensureVisible();
-      }
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      executeItem(selectedIndex);
-    }
-  });
-
-  function ensureVisible() {
-    const sel = resultsContainer.querySelector(".command-item.selected");
-    if (sel) sel.scrollIntoView({ block: "nearest" });
-  }
 }
