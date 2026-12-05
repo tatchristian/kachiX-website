@@ -1016,48 +1016,37 @@ function setupCommandPalette() {
         }, 150);
       }
     })),
-    // Divisions
+    // Dueling Grounds Squads
     {
       type: "division",
-      title: "BedWars Division",
-      subtitle: "Verified 5v5 Tournament Roster",
-      badge: "DIV",
+      title: "1v1 Duelists",
+      subtitle: "Ranked 1v1 Specialists in Dueling Grounds",
+      badge: "SQUAD",
+      icon: CMD_ICONS.duelist,
+      action: () => {
+        document.querySelector('.pill-btn[data-division="1v1"]')?.click();
+        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    {
+      type: "division",
+      title: "2v2 Squads",
+      subtitle: "Coordinated Duo Synergy & Scrims",
+      badge: "SQUAD",
       icon: CMD_ICONS.shield,
       action: () => {
-        document.querySelector('.pill-btn[data-division="BedWars"]')?.click();
+        document.querySelector('.pill-btn[data-division="2v2"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
       }
     },
     {
       type: "division",
-      title: "Blox Fruits Division",
-      subtitle: "30M Bounty Duelists & Frontline",
-      badge: "DIV",
-      icon: CMD_ICONS.bolt,
-      action: () => {
-        document.querySelector('.pill-btn[data-division="Blox Fruits"]')?.click();
-        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
-      }
-    },
-    {
-      type: "division",
-      title: "Blade Ball Division",
-      subtitle: "Top 50 Global Infinity Ball Masters",
-      badge: "DIV",
-      icon: CMD_ICONS.target,
-      action: () => {
-        document.querySelector('.pill-btn[data-division="Blade Ball"]')?.click();
-        document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
-      }
-    },
-    {
-      type: "division",
-      title: "The Strongest Battlegrounds (TSB)",
-      subtitle: "Diamond Tier Garou & Saitama Specialists",
-      badge: "DIV",
+      title: "Clan Wars Vanguard",
+      subtitle: "3v3 & 5v5 Competitive Clan War Roster",
+      badge: "SQUAD",
       icon: CMD_ICONS.flame,
       action: () => {
-        document.querySelector('.pill-btn[data-division="TSB"]')?.click();
+        document.querySelector('.pill-btn[data-division="Clan Wars"]')?.click();
         document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" });
       }
     },
