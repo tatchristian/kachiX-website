@@ -23,26 +23,28 @@
 ---
 
 ## Local Server & Runtime Environment
-- Live Production URL: `https://kachixofficial.netlify.app`
-- Netlify Project Name: `kachixofficial` (Site ID: `74398c08-b953-4562-b438-5da01db67503`)
-- Background Server: Python HTTP server on port 3000 (`python -m http.server 3000`).
-- Task ID: `05695f19-4f5e-4757-9832-391b1c1c2800/task-172` (daemon).
-- Main Local URL: `http://localhost:3000`
-- Archived v1 URL: `http://localhost:3000/v1-classic/`
-- Verification CLI: `curl.exe -s -I http://localhost:3000/` and `node -c app.js`.
+- Primary Production URL: `https://kachix.pages.dev/` (Cloudflare Pages, auto-deploys from `main`)
+- GitHub Repository: `tatchristian/kachiX-website` (Private, branch `main`; backup branch `v2-backup` at `257ce1c`)
+- Legacy Netlify Mirror: `https://kachixofficial.netlify.app/` (Site ID: `74398c08-b953-4562-b438-5da01db67503`, frozen at 58.7 credits — do NOT deploy to Netlify)
+- Local Dev Server: `python -m http.server 8080` (`http://localhost:8080/`, port 3000 blocked by WinError 10013) or `npx wrangler pages dev .` for testing `/functions/api/*`
+- Classic Archive URL: `https://kachix.pages.dev/classic/` (or `http://localhost:8080/classic/`)
+- Verification CLI: `node -c app.js` and `node -c functions/api/*.js` (or `npx wrangler pages dev .`).
 
 ---
 
 ## Workspace File Manifest & Architecture
-- `index.html`: Semantic HTML5 portal markup. Sections: #home, #clan-hub, #roster, #leadership, #tryouts.
-- `styles.css`: Full design system with global cursor glow, intense tab hover sparkles, persistent spider lily flower background.
-- `app.js`: Core client logic (custom duelist avatars, global cursor tracking, card spotlight, inline tryout form, scrollspy, style switcher).
-- `assets/kachix-logo.png`: Official clan logo (1024x1024 red brushed metallic kanji crest).
-- `assets/spider-lily.svg`: Japanese red spider lily (Lycoris radiata) SVG with gradient defs.
-- `v1-classic/`: Full pristine backup of original v1 release (index.html, styles.css, app.js).
-- `DESIGN.md`: UI/UX design specifications, typography, color tokens, and layout guidelines.
-- `README.md`: Project documentation and quickstart instructions.
-- `MEMORY.md`: Fast-reference memory map and indexed knowledge base for agents.
+- `index.html`: Semantic HTML5 portal markup (`styles.css?v=2.6`, `app.js?v=2.9`). Sections: `#home`, `#clan-hub`, `#about`, `#roster`, `#leadership`, `#tryouts`.
+- `styles.css`: Full design system with 3D tilt/sparkles scoped strictly to `.player-card`, collapsible bottom-left music player, and `.dev-env` / `.dev-only-link` localhost gating.
+- `app.js`: Core client logic (Roblox Dueling Grounds roster/filter, scrollspy, `/api/tryout` form with honeypot + cooldown, Web Audio `GainNode` music player + 6-bar EQ, `/api/clan-data` KV hydration).
+- `_headers`: Cloudflare Pages security headers (`script-src 'self'`, `media-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, HSTS).
+- `functions/api/tryout.js`: Cloudflare Pages Function for tryouts (`Origin` + `https://` check, 8KB cap, honeypot, post-sanitization validation, clip-domain allowlist, per-IP edge rate limit, `DISCORD_WEBHOOK_URL`).
+- `functions/api/sync.js`: `POST /api/sync` endpoint (`Authorization: Bearer <SYNC_SECRET>`) to store Discord bot roster JSON in `KACHIX_DATA` KV.
+- `functions/api/clan-data.js`: `GET /api/clan-data` endpoint serving cached roster JSON from `KACHIX_DATA` KV (`synced: false` fallback until bound).
+- `assets/kachix-logo.png`: Official clan crest.
+- `assets/theme.mp3`: Self-hosted background music track (1.47 MB).
+- `classic/`: Archived Classic v1 release (`index.html`, `styles.css`, `app.js`, hardened CSP).
+- `llms.txt`, `robots.txt`, `sitemap.xml`: SEO/GEO files pointing to `https://kachix.pages.dev/`.
+- `DESIGN.md`, `README.md`, `MEMORY.md`: Project documentation and fast-reference memory map.
 
 ---
 
@@ -216,7 +218,15 @@
 
 - Clan Defense-in-Depth & Anti-Phishing Hardening (November 2026):
   - Anti-Phishing Safety Banner: Injected prominent `.tryouts-safety-banner` inside the Tryout Auditions card warning recruits that KachiX staff will never ask for passwords, PINs, email verification codes, or .ROBLOSECURITY cookies.
-  - Roblox & Easy.gg Legal Disclaimer: Added `.footer-disclaimer` to the footer declaring independent esports clan status and disclaiming official affiliation with Roblox Corporation or Easy.gg.
-  - Webhook Sanitization (`sanitizeForDiscord`): Neutralizes `@everyone` and `@here` mentions with zero-width spaces (`@\u200beveryone`), strips role/user pings (`<@&...>`, `<@...>` ), and removes markdown link injection brackets (`[`, `]`).
-  - Client-Side Rate Limiting: Added a 10-minute lockout cooldown via `localStorage` (`kachix_tryout_cooldown`) to protect the tryout audition form from spam flooding.
-  - CSP Hardening: Restricted `img-src` from open `https:` to `'self' data: https://kachixofficial.netlify.app` and added `object-src 'none'` to block plugin exploits across `_headers`, `index.html`, and `classic/index.html`.
+  - Roblox Legal Disclaimer: Added `.footer-disclaimer` to the footer declaring independent esports clan status and disclaiming official affiliation with Roblox Corporation or Dueling Grounds developers.
+  - Webhook Sanitization (`sanitizeForDiscord`): Neutralizes `@everyone` and `@here` mentions with zero-width spaces (`@\u200beveryone`), strips role/user/channel/emoji pings, and allowlists trusted clip URLs only.
+  - Client-Side & Edge Rate Limiting: 10-minute cooldown in `localStorage` (written only on `delivered === true`) plus 10-minute per-IP `caches.default` cooldown in `functions/api/tryout.js`.
+  - CSP Hardening: Strict `script-src 'self';` (no `'unsafe-inline'`), `media-src 'self';`, `connect-src 'self';`, `object-src 'none';`, `frame-ancestors 'none';` across `_headers` and HTML `<meta>` tags.
+
+- December 2026 Redesign, Cloudflare Pages & Audio Update (Latest State):
+  - Hosting & Git: Migrated primary hosting to Cloudflare Pages (`https://kachix.pages.dev/`) via private repo `tatchristian/kachiX-website`. Commit `2c1ad88` is currently `[ahead 1]` locally (ready to push when user requests).
+  - Official Links Updated: Roblox Community `https://www.roblox.com/communities/978167129/KachiX-Clan#!/about`, Instagram `https://www.instagram.com/official_kachix`, TikTok `https://www.tiktok.com/@kachixofc`, Discord `https://discord.gg/kachix`.
+  - Strict Domain & Style Rules: Site is strictly for **Roblox Dueling Grounds** only (`1v1`, `2v2`, `Clan Wars`; removed BedWars/Blox Fruits/Blade Ball/TSB/Easy.gg). **Zero emojis** anywhere on site or Discord payload (monochrome SVGs only). Use **`|` pipe separators** instead of `//`, and **no trailing periods** in titles or logos.
+  - UI/UX & Cleanup: Removed navbar search + `Ctrl+K` command palette, removed `#globalCursorGlow` and `#shrineHUD`, deleted `v1-classic/` and 11 unused dev files (~2.14 MB), aligned navbar order (`Clan Hub` -> `About` -> `Roster` -> `Leadership` -> `Tryouts`), and scoped 3D tilt/sparkles to `.player-card`.
+  - Background Music Player: Collapsible bottom-left corner player (`#cornerMusicPlayer`) with 6-bar Web Audio `AnalyserNode` (`fftSize: 256`) frequency EQ, `GainNode` perceptual fades (`4.0s` gentle tail fade-out, `1.8s-2.0s` fade-in), `Prev/Play/Next` playlist controls (`MUSIC_TRACKS`), volume slider (25% default, mobile-visible), and localhost-only `-5s` fade test button (`.dev-only-link`).
+  - Cloudflare Dashboard Pending Items (not yet configured by user): Bind `KACHIX_DATA` KV namespace + `SYNC_SECRET` env var (for Discord bot sync via `/api/sync` & `/api/clan-data`), and set `DISCORD_WEBHOOK_URL` env var (for `/api/tryout`).
