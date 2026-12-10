@@ -1731,6 +1731,21 @@ function setupMemberAuthAndProfiles() {
   let vaultDraftBanner = BANNER_PRESETS["crimson-shrine"];
   let vaultDraftAvatar = AVATAR_PRESETS["crest"];
 
+  function syncPresetSelection(container, dataAttr, presetsMap, currentValue, customRow, urlInput) {
+    if (!container) return;
+    const matchedKey = Object.entries(presetsMap).find(([, val]) => val === currentValue)?.[0];
+    const activeKey = matchedKey || "custom";
+    container.querySelectorAll(".kx-preset-chip").forEach(c => {
+      c.classList.toggle("is-active", c.dataset[dataAttr] === activeKey);
+    });
+    if (customRow) customRow.hidden = activeKey !== "custom";
+    if (urlInput) {
+      urlInput.value = activeKey === "custom" && String(currentValue || "").startsWith("https://")
+        ? currentValue
+        : "";
+    }
+  }
+
   function syncVaultStudio(session) {
     if (!session || !session.username) return;
     const overrides = getProfileOverrides()[session.username.toLowerCase()] || {};
@@ -1752,6 +1767,22 @@ function setupMemberAuthAndProfiles() {
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
     if (vaultStatusInput) vaultStatusInput.value = status;
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
+    syncPresetSelection(
+      vaultBannerPresets,
+      "banner",
+      BANNER_PRESETS,
+      banner,
+      document.getElementById("vaultBannerCustomRow"),
+      vaultBannerUrl
+    );
+    syncPresetSelection(
+      vaultAvatarPresets,
+      "avatar",
+      AVATAR_PRESETS,
+      avatar,
+      document.getElementById("vaultAvatarCustomRow"),
+      vaultAvatarUrl
+    );
   }
 
   vaultBannerPresets?.addEventListener("click", e => {
@@ -1759,6 +1790,13 @@ function setupMemberAuthAndProfiles() {
     if (!chip) return;
     vaultBannerPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
+    const customRow = document.getElementById("vaultBannerCustomRow");
+    if (chip.dataset.banner === "custom") {
+      if (customRow) customRow.hidden = false;
+      return;
+    }
+    if (customRow) customRow.hidden = true;
+    if (vaultBannerUrl) vaultBannerUrl.value = "";
     vaultDraftBanner = BANNER_PRESETS[chip.dataset.banner] || vaultDraftBanner;
     if (vaultBannerPreview) vaultBannerPreview.src = vaultDraftBanner;
   });
@@ -1768,6 +1806,13 @@ function setupMemberAuthAndProfiles() {
     if (!chip) return;
     vaultAvatarPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
+    const customRow = document.getElementById("vaultAvatarCustomRow");
+    if (chip.dataset.avatar === "custom") {
+      if (customRow) customRow.hidden = false;
+      return;
+    }
+    if (customRow) customRow.hidden = true;
+    if (vaultAvatarUrl) vaultAvatarUrl.value = "";
     vaultDraftAvatar = AVATAR_PRESETS[chip.dataset.avatar] || vaultDraftAvatar;
     if (vaultAvatarPreview) vaultAvatarPreview.src = vaultDraftAvatar;
   });
@@ -1984,6 +2029,21 @@ function setupMemberAuthAndProfiles() {
   let vaultDraftBanner = BANNER_PRESETS["crimson-shrine"];
   let vaultDraftAvatar = AVATAR_PRESETS["crest"];
 
+  function syncPresetSelection(container, dataAttr, presetsMap, currentValue, customRow, urlInput) {
+    if (!container) return;
+    const matchedKey = Object.entries(presetsMap).find(([, val]) => val === currentValue)?.[0];
+    const activeKey = matchedKey || "custom";
+    container.querySelectorAll(".kx-preset-chip").forEach(c => {
+      c.classList.toggle("is-active", c.dataset[dataAttr] === activeKey);
+    });
+    if (customRow) customRow.hidden = activeKey !== "custom";
+    if (urlInput) {
+      urlInput.value = activeKey === "custom" && String(currentValue || "").startsWith("https://")
+        ? currentValue
+        : "";
+    }
+  }
+
   function syncVaultStudio(session) {
     if (!session || !session.username) return;
     const overrides = getProfileOverrides()[session.username.toLowerCase()] || {};
@@ -2005,6 +2065,22 @@ function setupMemberAuthAndProfiles() {
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
     if (vaultStatusInput) vaultStatusInput.value = status;
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
+    syncPresetSelection(
+      vaultBannerPresets,
+      "banner",
+      BANNER_PRESETS,
+      banner,
+      document.getElementById("vaultBannerCustomRow"),
+      vaultBannerUrl
+    );
+    syncPresetSelection(
+      vaultAvatarPresets,
+      "avatar",
+      AVATAR_PRESETS,
+      avatar,
+      document.getElementById("vaultAvatarCustomRow"),
+      vaultAvatarUrl
+    );
   }
 
   vaultBannerPresets?.addEventListener("click", e => {
@@ -2012,6 +2088,13 @@ function setupMemberAuthAndProfiles() {
     if (!chip) return;
     vaultBannerPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
+    const customRow = document.getElementById("vaultBannerCustomRow");
+    if (chip.dataset.banner === "custom") {
+      if (customRow) customRow.hidden = false;
+      return;
+    }
+    if (customRow) customRow.hidden = true;
+    if (vaultBannerUrl) vaultBannerUrl.value = "";
     vaultDraftBanner = BANNER_PRESETS[chip.dataset.banner] || vaultDraftBanner;
     if (vaultBannerPreview) vaultBannerPreview.src = vaultDraftBanner;
   });
@@ -2021,6 +2104,13 @@ function setupMemberAuthAndProfiles() {
     if (!chip) return;
     vaultAvatarPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
+    const customRow = document.getElementById("vaultAvatarCustomRow");
+    if (chip.dataset.avatar === "custom") {
+      if (customRow) customRow.hidden = false;
+      return;
+    }
+    if (customRow) customRow.hidden = true;
+    if (vaultAvatarUrl) vaultAvatarUrl.value = "";
     vaultDraftAvatar = AVATAR_PRESETS[chip.dataset.avatar] || vaultDraftAvatar;
     if (vaultAvatarPreview) vaultAvatarPreview.src = vaultDraftAvatar;
   });

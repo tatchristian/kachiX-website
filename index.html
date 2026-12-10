@@ -621,12 +621,13 @@
             <div class="kx-editor-group">
               <label>BANNER PRESET OR CUSTOM URL / UPLOAD</label>
               <div class="kx-preset-grid" id="vaultBannerPresets">
-                <button type="button" class="kx-preset-chip is-active" data-banner="crimson-shrine">Crimson Shrine</button>
+                <button type="button" class="kx-preset-chip" data-banner="crimson-shrine">Crimson Shrine</button>
                 <button type="button" class="kx-preset-chip" data-banner="obsidian-void">Obsidian Void</button>
                 <button type="button" class="kx-preset-chip" data-banner="blood-eclipse">Blood Eclipse</button>
                 <button type="button" class="kx-preset-chip" data-banner="steel-katana">Steel Katana</button>
+                <button type="button" class="kx-preset-chip" data-banner="custom">Custom</button>
               </div>
-              <div class="kx-editor-input-row">
+              <div class="kx-editor-input-row" id="vaultBannerCustomRow" hidden>
                 <input type="url" id="vaultBannerUrl" placeholder="Paste https:// banner URL (optional)" autocomplete="off" spellcheck="false">
                 <label class="kx-upload-btn" for="vaultBannerFile">Upload</label>
                 <input type="file" id="vaultBannerFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -636,12 +637,13 @@
             <div class="kx-editor-group">
               <label>PROFILE PICTURE (PFP) PRESET OR CUSTOM URL / UPLOAD</label>
               <div class="kx-preset-grid" id="vaultAvatarPresets">
-                <button type="button" class="kx-preset-chip is-active" data-avatar="crest">KachiX Crest</button>
+                <button type="button" class="kx-preset-chip" data-avatar="crest">KachiX Crest</button>
                 <button type="button" class="kx-preset-chip" data-avatar="crimson-oni">Crimson Oni</button>
                 <button type="button" class="kx-preset-chip" data-avatar="shadow-blade">Shadow Blade</button>
                 <button type="button" class="kx-preset-chip" data-avatar="gold-sovereign">Gold Sovereign</button>
+                <button type="button" class="kx-preset-chip" data-avatar="custom">Custom</button>
               </div>
-              <div class="kx-editor-input-row">
+              <div class="kx-editor-input-row" id="vaultAvatarCustomRow" hidden>
                 <input type="url" id="vaultAvatarUrl" placeholder="Paste https:// avatar URL (optional)" autocomplete="off" spellcheck="false">
                 <label class="kx-upload-btn" for="vaultAvatarFile">Upload</label>
                 <input type="file" id="vaultAvatarFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
