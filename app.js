@@ -616,6 +616,21 @@ async function loadLiveClanData() {
       if (Array.isArray(payload.data.gloryTracker)) {
         GLORY_TRACKER_DATA = payload.data.gloryTracker;
       }
+      const netEl = document.getElementById("statNetworkCount");
+      const rosEl = document.getElementById("statRosterCount");
+      const statsObj = payload.data.stats || {};
+      if (netEl && Number.isFinite(Number(statsObj.networkMembers))) {
+        const netVal = Number(statsObj.networkMembers);
+        netEl.dataset.counter = String(netVal);
+        netEl.textContent = `${netVal.toLocaleString()}+`;
+      }
+      if (rosEl) {
+        const rosVal = Number.isFinite(Number(statsObj.verifiedRoster))
+          ? Number(statsObj.verifiedRoster)
+          : (Array.isArray(payload.data.roster) ? payload.data.roster.length : 0);
+        rosEl.dataset.counter = String(rosVal);
+        rosEl.textContent = rosVal.toLocaleString();
+      }
       if (payload.data.updatedAt) {
         const updatedEl = document.getElementById("vaultGloryUpdated");
         if (updatedEl) {

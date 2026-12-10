@@ -128,15 +128,26 @@ export async function onRequestPost(context) {
 
   const announcements = cleanAnnouncementList(body.announcements, "#ANNOUNCEMENTS | DISCORD");
   const subAnnouncements = cleanAnnouncementList(body.subAnnouncements, "#SUB-ANNOUNCEMENTS | DISCORD");
+  const incomingStats = body.stats && typeof body.stats === "object"
+    ? {
+        networkMembers: Number.isFinite(Number(body.stats.networkMembers)) ? Math.max(0, Math.round(Number(body.stats.networkMembers))) : null,
+        verifiedRoster: Number.isFinite(Number(body.stats.verifiedRoster)) ? Math.max(0, Math.round(Number(body.stats.verifiedRoster))) : null
+      }
+    : null;
 
   try {
     const existing = (typeof env.KACHIX_DATA.get === "function" ? await env.KACHIX_DATA.get("clan_data", "json") : null) || {};
+    const existingStats = existing.stats && typeof existing.stats === "object" ? existing.stats : {};
     const cleanData = {
       updatedAt: new Date().toISOString(),
       roster: roster !== null ? roster : (Array.isArray(existing.roster) ? existing.roster : []),
       gloryTracker: gloryTracker !== null ? gloryTracker : (Array.isArray(existing.gloryTracker) ? existing.gloryTracker : []),
       announcements: announcements !== null ? announcements : (Array.isArray(existing.announcements) ? existing.announcements : []),
-      subAnnouncements: subAnnouncements !== null ? subAnnouncements : (Array.isArray(existing.subAnnouncements) ? existing.subAnnouncements : [])
+      subAnnouncements: subAnnouncements !== null ? subAnnouncements : (Array.isArray(existing.subAnnouncements) ? existing.subAnnouncements : []),
+      stats: {
+        networkMembers: incomingStats?.networkMembers ?? existingStats.networkMembers ?? null,
+        verifiedRoster: incomingStats?.verifiedRoster ?? existingStats.verifiedRoster ?? null
+      }
     };
 
     await env.KACHIX_DATA.put("clan_data", JSON.stringify(cleanData));
