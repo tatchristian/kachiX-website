@@ -1643,7 +1643,13 @@ function setupMemberAuthAndProfiles() {
       if (lockedView) lockedView.hidden = true;
       if (unlockedView) unlockedView.hidden = false;
       if (vaultName) vaultName.textContent = session.username.toUpperCase();
-      if (vaultRole) vaultRole.textContent = (session.role || "MEMBER").toUpperCase();
+      const govRole = typeof getAdminRoleOverrides === "function"
+        ? getAdminRoleOverrides()[session.username.toLowerCase()]
+        : null;
+      const resolvedRole = govRole
+        ? `${govRole.staffRole} | ${govRole.qiRank}`
+        : (session.role || "MEMBER");
+      if (vaultRole) vaultRole.textContent = resolvedRole.toUpperCase();
       syncVaultStudio(session);
     } else {
       navSignInBtn?.classList.remove("is-signed-in");
@@ -1846,7 +1852,13 @@ function setupMemberAuthAndProfiles() {
     vaultDraftAvatar = avatar;
     if (vaultBannerPreview) vaultBannerPreview.src = banner;
     if (vaultAvatarPreview) vaultAvatarPreview.src = avatar;
-    if (vaultPreviewRole) vaultPreviewRole.textContent = (rosterMatch?.role || session.role || "MEMBER").toUpperCase();
+    const govOverride = typeof getAdminRoleOverrides === "function"
+      ? getAdminRoleOverrides()[session.username.toLowerCase()]
+      : null;
+    const displayRole = govOverride
+      ? `${govOverride.staffRole} | ${govOverride.qiRank}`
+      : (rosterMatch?.role || session.role || "MEMBER");
+    if (vaultPreviewRole) vaultPreviewRole.textContent = displayRole.toUpperCase();
     if (vaultPreviewName) vaultPreviewName.textContent = session.username;
     if (vaultPreviewStatus) vaultPreviewStatus.textContent = status;
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
@@ -1871,7 +1883,7 @@ function setupMemberAuthAndProfiles() {
   }
 
   window.addEventListener("kachix:profiles-hydrated", () => {
-    syncVaultStudio(getAuthSession());
+    syncNavAuthState();
   });
 
   vaultBannerPresets?.addEventListener("click", e => {
@@ -2175,7 +2187,13 @@ function setupMemberAuthAndProfiles() {
     vaultDraftAvatar = avatar;
     if (vaultBannerPreview) vaultBannerPreview.src = banner;
     if (vaultAvatarPreview) vaultAvatarPreview.src = avatar;
-    if (vaultPreviewRole) vaultPreviewRole.textContent = (rosterMatch?.role || session.role || "MEMBER").toUpperCase();
+    const govOverride = typeof getAdminRoleOverrides === "function"
+      ? getAdminRoleOverrides()[session.username.toLowerCase()]
+      : null;
+    const displayRole = govOverride
+      ? `${govOverride.staffRole} | ${govOverride.qiRank}`
+      : (rosterMatch?.role || session.role || "MEMBER");
+    if (vaultPreviewRole) vaultPreviewRole.textContent = displayRole.toUpperCase();
     if (vaultPreviewName) vaultPreviewName.textContent = session.username;
     if (vaultPreviewStatus) vaultPreviewStatus.textContent = status;
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
@@ -2200,7 +2218,7 @@ function setupMemberAuthAndProfiles() {
   }
 
   window.addEventListener("kachix:profiles-hydrated", () => {
-    syncVaultStudio(getAuthSession());
+    syncNavAuthState();
   });
 
   vaultBannerPresets?.addEventListener("click", e => {
@@ -2720,6 +2738,7 @@ document.addEventListener("DOMContentLoaded", () => {
       applyAdminRoleOverrides();
       if (typeof renderRoster === "function") renderRoster();
       if (typeof renderLeadership === "function") renderLeadership();
+      window.dispatchEvent(new CustomEvent("kachix:profiles-hydrated"));
     } catch {
       // Non-fatal
     }
