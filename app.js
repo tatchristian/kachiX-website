@@ -2405,7 +2405,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const session = getAuthSession();
     if (!session && isLocal) return true;
-    return String(session?.username || "").trim().toLowerCase() === "kachi";
+    const uname = String(session?.username || "").trim().toLowerCase();
+    return uname === "kachi" || uname === "shadows";
   }
 
   async function syncGovernanceToServer() {
@@ -2500,7 +2501,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const session = getAuthSession();
     const roleStr = String(session?.role || "").toLowerCase();
-    return isLocal || roleStr.includes("founder") || roleStr.includes("leader") || session?.username?.toLowerCase() === "kachi";
+    const uname = String(session?.username || "").trim().toLowerCase();
+    return isLocal || roleStr.includes("founder") || roleStr.includes("leader") || uname === "kachi" || uname === "shadows";
   }
 
   const KACHIX_2FA_REGISTRY_KEY = "kachix_admin_2fa_registry";
@@ -2979,8 +2981,8 @@ document.addEventListener("DOMContentLoaded", () => {
     renderRevokedList();
   });
 
-  if (isAdminAuthorized() && vaultAdminBtn) {
-    vaultAdminBtn.hidden = false;
+  if (vaultAdminBtn) {
+    vaultAdminBtn.hidden = !isAdminAuthorized();
   }
 
   vaultAdminBtn?.addEventListener("click", openAdminPanel);
