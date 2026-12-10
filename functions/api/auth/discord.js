@@ -82,7 +82,8 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     };
   }
 
-  const username = member.nick || member.user?.username || fallbackName;
+  const discordUsername = member.user?.username || fallbackName;
+  const username = member.nick || discordUsername;
   if (env.KACHIX_DATA) {
     try {
       const gov = await env.KACHIX_DATA.get("admin_governance", "json");
@@ -113,7 +114,7 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     ? await signAdminToken({ sub: username, discordId: String(discordUserId), isFounder, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
     : "";
 
-  return { ok: true, status: 200, username, discordId: String(discordUserId), role: assignedRole, roles: memberRoles, token };
+  return { ok: true, status: 200, username, discordUsername, discordId: String(discordUserId), role: assignedRole, roles: memberRoles, token };
 }
 
 export async function onRequestGet(context) {
@@ -196,6 +197,7 @@ export async function onRequestGet(context) {
 
   const payload = encodeURIComponent(JSON.stringify({
     username: result.username,
+    discordUsername: result.discordUsername,
     discordId: result.discordId,
     role: result.role,
     token: result.token

@@ -1608,6 +1608,26 @@ function setupMemberAuthAndProfiles() {
   let draftBanner = BANNER_PRESETS["crimson-shrine"];
   let draftAvatar = AVATAR_PRESETS["crest"];
 
+  function ensureSignedInMemberInRoster(session) {
+    if (!session || !session.username || typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
+    const exists = ROSTER_DATA.some(p => String(p.name || "").toLowerCase() === session.username.toLowerCase());
+    if (exists) return;
+    const override = getProfileOverrides()[session.username.toLowerCase()] || {};
+    ROSTER_DATA.push({
+      id: session.discordId || String(ROSTER_DATA.length + 1),
+      name: session.username,
+      role: session.role || "Verified Member",
+      division: "Q-4",
+      discord: `@${session.discordUsername || session.username}`,
+      kd: "-",
+      winRate: "-",
+      weapon: override.weapon || "Void Katana",
+      badge: "Verified",
+      isLeader: false
+    });
+    if (typeof renderRoster === "function") renderRoster();
+  }
+
   function syncNavAuthState() {
     const session = getAuthSession();
     const lockedView = document.getElementById("membersLockedView");
@@ -1616,6 +1636,7 @@ function setupMemberAuthAndProfiles() {
     const vaultRole = document.getElementById("vaultRoleTag");
 
     if (session && session.username) {
+      ensureSignedInMemberInRoster(session);
       navSignInBtn?.classList.add("is-signed-in");
       if (navSignInLabel) navSignInLabel.textContent = `${session.username} | Profile`;
       if (mobileSignInBtn) mobileSignInBtn.textContent = `${session.username} | My Profile`;
@@ -1661,7 +1682,11 @@ function setupMemberAuthAndProfiles() {
     profileRankPill.textContent = `${(playerObj?.badge || "RANK #01").toUpperCase()} | CURRENT ERA`;
     profileRoleLabel.textContent = (playerObj?.role || session?.role || "MEMBER").toUpperCase();
     profileDisplayName.textContent = username;
-    profileHandleText.textContent = `${playerObj?.discord || "@" + username} | Global`;
+    const session = getAuthSession();
+    const fallbackHandle = session && session.username.toLowerCase() === username.toLowerCase()
+      ? (session.discordUsername || username)
+      : username;
+    profileHandleText.textContent = `${playerObj?.discord || "@" + fallbackHandle} | Global`;
     profileKanjiBox.textContent = session?.kanji || "剣";
     profileBioText.textContent = statusText;
     profileWeaponPill.textContent = `Main Weapon: ${weaponText}`;
