@@ -94,7 +94,12 @@ function isAllowedOrigin(request) {
     if (host === "localhost" || host === "127.0.0.1") {
       return url.protocol === "http:" || url.protocol === "https:";
     }
-    if (host === "kachix.pages.dev" || host.endsWith(".kachix.pages.dev")) {
+    if (
+      host === "kachix.pages.dev" ||
+      host.endsWith(".kachix.pages.dev") ||
+      host === "kachix-website.pages.dev" ||
+      host.endsWith(".kachix-website.pages.dev")
+    ) {
       return url.protocol === "https:";
     }
     return false;
@@ -179,7 +184,7 @@ export async function onRequestPost(context) {
     );
   }
 
-  // Server-side IP rate limit via Cloudflare Edge Cache (checked & locked BEFORE external calls)
+  // Check IP rate limit before external calls (write cooldown only after successful delivery)
   const clientIp = request.headers.get("CF-Connecting-IP") || "";
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const rateLimitKey = clientIp
@@ -196,12 +201,6 @@ export async function onRequestPost(context) {
           { "Retry-After": String(COOLDOWN_SECONDS) }
         );
       }
-      await cache.put(
-        rateLimitKey,
-        new Response("1", {
-          headers: { "Cache-Control": `public, max-age=${COOLDOWN_SECONDS}` }
-        })
-      );
     } catch {
       // Cache failure should not break valid submissions
     }
@@ -281,6 +280,19 @@ export async function onRequestPost(context) {
 
     if (!discordRes.ok) {
       return jsonResponse({ ok: false, error: "Failed to deliver application to staff." }, 502);
+    }
+
+    if (cache && rateLimitKey) {
+      try {
+        await cache.put(
+          rateLimitKey,
+          new Response("1", {
+            headers: { "Cache-Control": `public, max-age=${COOLDOWN_SECONDS}` }
+          })
+        );
+      } catch {
+        // Non-fatal
+      }
     }
 
     return jsonResponse({ ok: true, message: "Application transmitted to clan staff." }, 200);

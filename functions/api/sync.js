@@ -17,21 +17,38 @@ function jsonResponse(body, status = 200) {
   });
 }
 
-function timingSafeEqual(a, b) {
+async function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
   const enc = new TextEncoder();
-  const bufA = enc.encode(a);
-  const bufB = enc.encode(b);
-  if (bufA.length !== bufB.length) return false;
+  const hashA = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(a)));
+  const hashB = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(b)));
   let diff = 0;
-  for (let i = 0; i < bufA.length; i++) {
-    diff |= bufA[i] ^ bufB[i];
+  for (let i = 0; i < hashA.length; i++) {
+    diff |= hashA[i] ^ hashB[i];
   }
   return diff === 0;
 }
 
 function cleanStr(val, maxLen = 80) {
   return String(val ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, maxLen);
+}
+
+function cleanAnnouncementList(items, defaultTag) {
+  if (!Array.isArray(items)) return null;
+  return items.slice(0, 20).map((item, idx) => {
+    const rawUrl = cleanStr(item?.url, 200);
+    const safeUrl = /^https:\/\/(discord\.com|discord\.gg)\//i.test(rawUrl)
+      ? rawUrl
+      : "https://discord.gg/kachix";
+    return {
+      id: cleanStr(item?.id, 30) || String(idx + 1),
+      tag: cleanStr(item?.tag, 48) || defaultTag,
+      title: cleanStr(item?.title, 100) || "Discord Update",
+      body: cleanStr(item?.body, 500),
+      url: safeUrl,
+      timestamp: cleanStr(item?.timestamp, 40)
+    };
+  }).filter((item) => item.body.length > 0 || item.title.length > 0);
 }
 
 export async function onRequestPost(context) {
@@ -46,7 +63,7 @@ export async function onRequestPost(context) {
 
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token || !timingSafeEqual(token, env.SYNC_SECRET)) {
+  if (!token || !(await timingSafeEqual(token, env.SYNC_SECRET))) {
     return jsonResponse({ ok: false, error: "Unauthorized." }, 401);
   }
 
@@ -77,7 +94,8 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Expected JSON object." }, 400);
   }
 
-  const roster = Array.isArray(body.roster)
+  const hasRoster = Array.isArray(body.roster);
+  const roster = hasRoster
     ? body.roster.slice(0, 100).map((p) => ({
         id: cleanStr(p?.id, 20).replace(/[^0-9]/g, "") || "1",
         name: cleanStr(p?.name, 30),
@@ -90,13 +108,29 @@ export async function onRequestPost(context) {
         badge: cleanStr(p?.badge, 30) || "Roster",
         isLeader: Boolean(p?.isLeader)
       })).filter((p) => p.name.length > 0)
-    : [];
+    : null;
 
-  const cleanData = {
-    updatedAt: new Date().toISOString(),
-    roster
-  };
+  const announcements = cleanAnnouncementList(body.announcements, "#ANNOUNCEMENTS | DISCORD");
+  const subAnnouncements = cleanAnnouncementList(body.subAnnouncements, "#SUB-ANNOUNCEMENTS | DISCORD");
 
-  await env.KACHIX_DATA.put("clan_data", JSON.stringify(cleanData));
-  return jsonResponse({ ok: true, count: roster.length, updatedAt: cleanData.updatedAt }, 200);
+  try {
+    const existing = (typeof env.KACHIX_DATA.get === "function" ? await env.KACHIX_DATA.get("clan_data", "json") : null) || {};
+    const cleanData = {
+      updatedAt: new Date().toISOString(),
+      roster: roster !== null ? roster : (Array.isArray(existing.roster) ? existing.roster : []),
+      announcements: announcements !== null ? announcements : (Array.isArray(existing.announcements) ? existing.announcements : []),
+      subAnnouncements: subAnnouncements !== null ? subAnnouncements : (Array.isArray(existing.subAnnouncements) ? existing.subAnnouncements : [])
+    };
+
+    await env.KACHIX_DATA.put("clan_data", JSON.stringify(cleanData));
+    return jsonResponse({
+      ok: true,
+      count: cleanData.roster.length,
+      announcementsCount: cleanData.announcements.length,
+      subAnnouncementsCount: cleanData.subAnnouncements.length,
+      updatedAt: cleanData.updatedAt
+    }, 200);
+  } catch {
+    return jsonResponse({ ok: false, error: "Storage write failed." }, 500);
+  }
 }

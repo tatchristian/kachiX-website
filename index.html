@@ -285,21 +285,18 @@
       </a>
 
       <nav class="nav-links" aria-label="Main Navigation">
-        <a href="#clan-hub" class="nav-link">Clan Hub</a>
-        <a href="#about" class="nav-link">About</a>
-        <a href="#roster" class="nav-link">Roster</a>
-        <a href="#leadership" class="nav-link">Leadership</a>
-        <a href="#tryouts" class="nav-link">Tryouts</a>
+        <a href="#clan-hub" class="nav-link active" data-main-tab="clan-hub">Clan Hub</a>
+        <a href="#announcements" class="nav-link" data-main-tab="announcements">Announcements</a>
+        <a href="#roster" class="nav-link" data-main-tab="roster">Roster</a>
+        <a href="#members-only" class="nav-link" data-main-tab="members-only">Members Only</a>
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="nav-wallpaper-btn" id="navWallpaperBtn" title="Clear all tabs to view full animated background (Press Esc to restore)" aria-label="Clear UI tabs">
-          <span class="btn-icon" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          </span>
-          <span class="nav-wallpaper-text">Clear UI</span>
+        <button type="button" class="nav-auth-btn" id="navSignInBtn" aria-label="Sign in to KachiX">
+          <span class="nav-auth-dot" aria-hidden="true"></span>
+          <span id="navSignInLabel">Sign In</span>
         </button>
-        <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow">
+        <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-secondary-glass">
           <span>Join Discord</span>
         </a>
         <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle navigation menu" aria-expanded="false">
@@ -313,10 +310,16 @@
 
   <!-- Mobile Drawer -->
   <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
-    <a href="#clan-hub" class="mobile-nav-link">Clan Hub & Scrims</a>
-    <a href="#roster" class="mobile-nav-link">Main Roster</a>
-    <a href="#leadership" class="mobile-nav-link">Clan Leadership</a>
-    <a href="#tryouts" class="mobile-nav-link">Audition & Tryouts</a>
+    <a href="#clan-hub" class="mobile-nav-link">Clan Hub</a>
+    <a href="#announcements" class="mobile-nav-link">Announcements</a>
+    <a href="#roster" class="mobile-nav-link">Roster</a>
+    <a href="#members-only" class="mobile-nav-link">Members Only</a>
+    <a href="#leadership" class="mobile-nav-link">Leadership</a>
+    <a href="#tryouts" class="mobile-nav-link">Tryouts</a>
+    <a href="#about" class="mobile-nav-link">About</a>
+    <button type="button" class="btn btn-secondary-glass" id="mobileSignInBtn" style="margin-top: 8px; width: 100%; justify-content: center;">
+      Member Sign In
+    </button>
     <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="btn btn-primary-glow" style="margin-top: 10px;">
       Join Official Discord
     </a>
@@ -524,6 +527,154 @@
     </section>
 
     <!-- About Section -->
+    <!-- Announcements Page (Discord-Linked) -->
+    <section class="container section-announcements" id="announcements" aria-labelledby="announcementsTitle" hidden>
+      <div class="section-header">
+        <h2 class="section-title" id="announcementsTitle">CLAN ANNOUNCEMENTS</h2>
+        <p class="section-subtitle">Live bulletins, roster updates, and tournament notices synced from the official KachiX Discord.</p>
+      </div>
+      <div class="announcements-split">
+        <div>
+          <h3 class="announcement-col-title is-primary">ANNOUNCEMENTS</h3>
+          <div id="announcementsList">
+            <article class="announcement-card">
+              <span class="announcement-tag">#ANNOUNCEMENTS | DISCORD</span>
+              <h4>KachiX Portal v3 &amp; Member Profiles</h4>
+              <p>Members with a KachiX Discord role can now sign in and customize their banner, avatar, and status.</p>
+              <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
+            </article>
+          </div>
+        </div>
+        <div>
+          <h3 class="announcement-col-title">SUB-ANNOUNCEMENTS</h3>
+          <div id="subAnnouncementsList">
+            <article class="announcement-card">
+              <span class="announcement-tag">#SUB-ANNOUNCEMENTS | SCHEDULE</span>
+              <h4>Dueling Grounds Scrims &amp; Tryouts</h4>
+              <p>1v1 and 2v2 evaluations are open. Submit clips in Tryouts or check #grade-test in Discord.</p>
+              <a href="https://discord.gg/kachix" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clan Members Only Page (Auth-Gated) -->
+    <section class="container section-members-only" id="members-only" aria-labelledby="membersOnlyTitle" style="padding-top: 120px;" hidden>
+      <div class="kx-members-gate" id="membersLockedView">
+        <div class="kx-gate-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <span class="section-eyebrow">RESTRICTED ACCESS | [KX]</span>
+        <h2 class="section-title" id="membersOnlyTitle">CLAN MEMBERS ONLY</h2>
+        <p class="kx-gate-desc">Sign in with your KachiX Discord role or one-time PIN to unlock internal scrim codes, sparring schedules, and member-only resources.</p>
+        <button type="button" class="btn btn-primary-glow" id="membersUnlockBtn">
+          Sign In to Unlock
+        </button>
+      </div>
+
+      <div class="kx-members-vault" id="membersUnlockedView" hidden>
+        <div class="kx-vault-header">
+          <div>
+            <span class="section-eyebrow">VERIFIED ACCESS | <span id="vaultRoleTag">MEMBER</span></span>
+            <h2 class="section-title">WELCOME, <span id="vaultMemberName">DUELIST</span></h2>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary-glass dev-only-link" id="vaultAdminBtn" hidden>
+              Admin Panel
+            </button>
+            <button type="button" class="btn btn-secondary-glass" id="vaultOpenProfileBtn">
+              View Full Profile Card
+            </button>
+          </div>
+        </div>
+
+        <div class="kx-vault-studio">
+          <div class="kx-vault-preview">
+            <div class="kx-vault-banner">
+              <img src="assets/kachix-logo.png" alt="Profile banner preview" id="vaultBannerPreview">
+              <div class="kx-profile-banner-overlay"></div>
+            </div>
+            <div class="kx-vault-preview-body">
+              <div class="kx-vault-avatar">
+                <img src="assets/kachix-logo.png" alt="Profile picture preview" id="vaultAvatarPreview">
+              </div>
+              <span class="kx-profile-role-label" id="vaultPreviewRole">MEMBER</span>
+              <h3 class="kx-vault-preview-name" id="vaultPreviewName">Duelist</h3>
+              <p class="kx-vault-preview-status" id="vaultPreviewStatus">Verified blade of KachiX.</p>
+              <span class="kx-profile-pill" id="vaultPreviewWeapon">Main Weapon: Void Katana</span>
+            </div>
+          </div>
+
+          <form class="kx-vault-editor" id="vaultProfileForm" novalidate>
+            <h3 class="kx-vault-editor-title">EDIT CLAN PROFILE</h3>
+
+            <div class="kx-editor-group">
+              <label>BANNER PRESET OR CUSTOM URL / UPLOAD</label>
+              <div class="kx-preset-grid" id="vaultBannerPresets">
+                <button type="button" class="kx-preset-chip is-active" data-banner="crimson-shrine">Crimson Shrine</button>
+                <button type="button" class="kx-preset-chip" data-banner="obsidian-void">Obsidian Void</button>
+                <button type="button" class="kx-preset-chip" data-banner="blood-eclipse">Blood Eclipse</button>
+                <button type="button" class="kx-preset-chip" data-banner="steel-katana">Steel Katana</button>
+              </div>
+              <div class="kx-editor-input-row">
+                <input type="url" id="vaultBannerUrl" placeholder="Paste https:// banner URL (optional)" autocomplete="off" spellcheck="false">
+                <label class="kx-upload-btn" for="vaultBannerFile">Upload</label>
+                <input type="file" id="vaultBannerFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+              </div>
+            </div>
+
+            <div class="kx-editor-group">
+              <label>PROFILE PICTURE (PFP) PRESET OR CUSTOM URL / UPLOAD</label>
+              <div class="kx-preset-grid" id="vaultAvatarPresets">
+                <button type="button" class="kx-preset-chip is-active" data-avatar="crest">KachiX Crest</button>
+                <button type="button" class="kx-preset-chip" data-avatar="crimson-oni">Crimson Oni</button>
+                <button type="button" class="kx-preset-chip" data-avatar="shadow-blade">Shadow Blade</button>
+                <button type="button" class="kx-preset-chip" data-avatar="gold-sovereign">Gold Sovereign</button>
+              </div>
+              <div class="kx-editor-input-row">
+                <input type="url" id="vaultAvatarUrl" placeholder="Paste https:// avatar URL (optional)" autocomplete="off" spellcheck="false">
+                <label class="kx-upload-btn" for="vaultAvatarFile">Upload</label>
+                <input type="file" id="vaultAvatarFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+              </div>
+            </div>
+
+            <div class="kx-editor-row-2">
+              <div class="kx-editor-group">
+                <label for="vaultStatusInput">STATUS / BIO</label>
+                <input type="text" id="vaultStatusInput" maxlength="90" placeholder="e.g. Grinding 1v1 ranked" autocomplete="off">
+              </div>
+              <div class="kx-editor-group">
+                <label for="vaultWeaponInput">MAIN WEAPON</label>
+                <input type="text" id="vaultWeaponInput" maxlength="40" placeholder="e.g. Void Katana" autocomplete="off">
+              </div>
+            </div>
+
+            <p class="kx-auth-error" id="vaultEditorError" role="alert" hidden></p>
+            <p class="kx-vault-saved-msg" id="vaultSavedMsg" hidden>Profile updated.</p>
+
+            <div class="kx-editor-footer">
+              <button type="submit" class="btn btn-primary-glow kx-editor-save" id="vaultSaveProfileBtn">
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sub-Tab Navigation Bar -->
+    <div class="container sub-tab-wrap" id="subTabWrap">
+      <nav class="sub-tab-bar" id="subTabBar" aria-label="Section Sub-Tabs">
+        <a href="#about" class="sub-tab-pill is-active" data-subtab="about">About</a>
+        <a href="#leadership" class="sub-tab-pill" data-subtab="leadership">Leadership</a>
+        <a href="#tryouts" class="sub-tab-pill" data-subtab="tryouts">Tryouts</a>
+      </nav>
+    </div>
+
     <section class="container section-about" id="about" aria-labelledby="aboutTitle">
       <div class="glass-panel about-card">
         <h2 class="section-title about-title" id="aboutTitle">About KachiX</h2>
@@ -545,10 +696,13 @@
       <!-- Controls: Filter & Search -->
       <div class="roster-controls">
         <div class="division-pills" role="tablist" aria-label="Filter roster by squad">
-          <button class="pill-btn active" data-division="all" role="tab" aria-selected="true" aria-label="Show all squads">All Duelists</button>
-          <button class="pill-btn" data-division="1v1" role="tab" aria-selected="false" aria-label="Show 1v1 Duelists">1v1 Duelists</button>
-          <button class="pill-btn" data-division="2v2" role="tab" aria-selected="false" aria-label="Show 2v2 Squads">2v2 Squads</button>
-          <button class="pill-btn" data-division="Clan Wars" role="tab" aria-selected="false" aria-label="Show Clan Wars Vanguard">Clan Wars</button>
+          <button class="pill-btn active" data-division="all" role="tab" aria-selected="true" aria-label="Show all duelists">All Duelists</button>
+          <button class="pill-btn" data-division="Q-S" role="tab" aria-selected="false" aria-label="Show QI-Singularity">Q-S</button>
+          <button class="pill-btn" data-division="Q-T" role="tab" aria-selected="false" aria-label="Show QI-Transcendence">Q-T</button>
+          <button class="pill-btn" data-division="Q-1" role="tab" aria-selected="false" aria-label="Show QI-Enlightenment">Q-1</button>
+          <button class="pill-btn" data-division="Q-2" role="tab" aria-selected="false" aria-label="Show QI-Mastery">Q-2</button>
+          <button class="pill-btn" data-division="Q-3" role="tab" aria-selected="false" aria-label="Show QI-Fusion">Q-3</button>
+          <button class="pill-btn" data-division="Q-4" role="tab" aria-selected="false" aria-label="Show QI-Awakening">Q-4</button>
         </div>
 
         <div class="search-box">
@@ -1231,8 +1385,413 @@
   </aside>
 
   <audio id="bgMusic" preload="none" data-asset-prefix="">
-    <source src="assets/theme.mp3" type="audio/mpeg">
+    <source src="assets/theme.wav" type="audio/wav">
   </audio>
+
+  <!-- Auth / Sign-In Modal -->
+  <div class="kx-modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+    <div class="kx-modal-card kx-auth-card">
+      <button type="button" class="kx-modal-close" id="authModalClose" aria-label="Close sign in modal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="kx-auth-header">
+        <div class="kx-auth-crest">
+          <img src="assets/kachix-logo.png" alt="KachiX Crest" width="44" height="44">
+        </div>
+        <p class="kx-auth-eyebrow">KACHIX GATE | 門</p>
+        <h2 class="kx-auth-title" id="authModalTitle">ENTER KACHIX</h2>
+      </div>
+
+      <div class="kx-oauth-row">
+        <button type="button" class="kx-oauth-btn kx-oauth-google" id="authGoogleBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <button type="button" class="kx-oauth-btn kx-oauth-discord" id="authDiscordBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+          </svg>
+          <span>Continue with Discord</span>
+        </button>
+      </div>
+
+      <div class="kx-auth-divider">
+        <span>OR USERNAME &amp; ONE-TIME PIN</span>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="kx-auth-field">
+          <label for="authDiscordIdInput">DISCORD USER ID (FOR DISCORD SIGN-IN)</label>
+          <input type="text" id="authDiscordIdInput" maxlength="20" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789012345678">
+        </div>
+
+        <div class="kx-auth-field">
+          <label for="authUsernameInput">ROBLOX USERNAME (LOCAL TEST)</label>
+          <input type="text" id="authUsernameInput" maxlength="32" autocomplete="off" spellcheck="false" placeholder="e.g. Kachi" required>
+        </div>
+
+        <div class="kx-auth-field">
+          <div class="kx-auth-label-row">
+            <label for="authPinInput">ONE-TIME ACCESS PIN</label>
+            <span class="kx-auth-hint">Local Test PIN: 123456</span>
+          </div>
+          <input type="password" id="authPinInput" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="6-digit PIN issued by leadership" required>
+        </div>
+
+        <p class="kx-auth-error" id="authErrorMsg" role="alert" hidden></p>
+
+        <button type="submit" class="kx-auth-submit" id="authSubmitBtn">
+          <span>SIGN IN WITH PIN</span>
+        </button>
+      </form>
+
+      <p class="kx-auth-footnote">
+        Your session stays active across page refreshes until you sign out. After logging in, customize your banner, avatar, and status in Member Profile.
+      </p>
+
+      <button type="button" class="kx-guest-btn" id="authGuestBtn">
+        BROWSE AS GUEST (READ-ONLY)
+      </button>
+    </div>
+  </div>
+
+  <!-- Member Profile & Customization Modal -->
+  <div class="kx-modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileDisplayName" hidden>
+    <div class="kx-modal-card kx-profile-card">
+      <div class="kx-profile-banner" id="profileBannerBox">
+        <img src="assets/kachix-logo.png" alt="Member banner" id="profileBannerImg">
+        <div class="kx-profile-banner-overlay"></div>
+        <span class="kx-profile-rank-pill" id="profileRankPill">RANK #01 | CURRENT ERA</span>
+        <button type="button" class="kx-modal-close" id="profileModalClose" aria-label="Close profile modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="kx-profile-body">
+        <div class="kx-profile-identity-row">
+          <div class="kx-profile-avatar-wrap">
+            <img src="assets/kachix-logo.png" alt="Member avatar" id="profileAvatarImg">
+          </div>
+          <div class="kx-profile-identity-meta">
+            <span class="kx-profile-role-label" id="profileRoleLabel">MEMBER</span>
+            <h2 class="kx-profile-name" id="profileDisplayName">Kachi</h2>
+            <p class="kx-profile-handle" id="profileHandleText">@Kachi | Global</p>
+          </div>
+          <div class="kx-profile-kanji-box" id="profileKanjiBox" aria-hidden="true">剣</div>
+        </div>
+
+        <p class="kx-profile-bio" id="profileBioText">Verified blade of KachiX.</p>
+
+        <div class="kx-profile-pills">
+          <span class="kx-profile-pill" id="profileWeaponPill">Main Weapon: Void Katana</span>
+          <span class="kx-profile-pill kx-pill-tier" id="profileTierPill">S TIER</span>
+          <span class="kx-profile-pill kx-pill-linked" id="profileLinkedPill">LOCAL SESSION</span>
+        </div>
+
+        <div class="kx-profile-actions" id="profileOwnerActions" hidden>
+          <button type="button" class="btn btn-secondary-glass kx-profile-action-btn" id="editProfileToggleBtn">
+            Customize Profile
+          </button>
+          <button type="button" class="kx-signout-btn" id="signOutBtn">
+            Sign Out
+          </button>
+        </div>
+
+        <form class="kx-profile-editor" id="profileEditorForm" hidden>
+          <div class="kx-editor-header">
+            <h3>CUSTOMIZE PROFILE</h3>
+            <div class="kx-editor-tabs" role="tablist">
+              <button type="button" class="kx-editor-tab is-active" data-editor-tab="banner">Banner</button>
+              <button type="button" class="kx-editor-tab" data-editor-tab="avatar">Avatar</button>
+              <button type="button" class="kx-editor-tab" data-editor-tab="details">Details</button>
+            </div>
+          </div>
+
+          <div class="kx-editor-group" data-editor-panel="banner">
+            <label>BANNER PRESET OR CUSTOM URL / FILE</label>
+            <div class="kx-preset-grid" id="bannerPresetGrid">
+              <button type="button" class="kx-preset-chip is-active" data-banner="crimson-shrine">Crimson Shrine</button>
+              <button type="button" class="kx-preset-chip" data-banner="obsidian-void">Obsidian Void</button>
+              <button type="button" class="kx-preset-chip" data-banner="blood-eclipse">Blood Eclipse</button>
+              <button type="button" class="kx-preset-chip" data-banner="steel-katana">Steel Katana</button>
+            </div>
+            <div class="kx-editor-input-row">
+              <input type="url" id="editBannerUrl" placeholder="Paste custom banner image URL (optional)" autocomplete="off" spellcheck="false">
+              <label class="kx-upload-btn" for="editBannerFile">Upload</label>
+              <input type="file" id="editBannerFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            </div>
+          </div>
+
+          <div class="kx-editor-group" data-editor-panel="avatar" hidden>
+            <label>PROFILE PICTURE PRESET OR CUSTOM URL / FILE</label>
+            <div class="kx-preset-grid" id="avatarPresetGrid">
+              <button type="button" class="kx-preset-chip is-active" data-avatar="crest">KachiX Crest</button>
+              <button type="button" class="kx-preset-chip" data-avatar="crimson-oni">Crimson Oni</button>
+              <button type="button" class="kx-preset-chip" data-avatar="shadow-blade">Shadow Blade</button>
+              <button type="button" class="kx-preset-chip" data-avatar="gold-sovereign">Gold Sovereign</button>
+            </div>
+            <div class="kx-editor-input-row">
+              <input type="url" id="editAvatarUrl" placeholder="Paste custom avatar image URL (optional)" autocomplete="off" spellcheck="false">
+              <label class="kx-upload-btn" for="editAvatarFile">Upload</label>
+              <input type="file" id="editAvatarFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            </div>
+          </div>
+
+          <div class="kx-editor-row-2" data-editor-panel="details" hidden>
+            <div class="kx-editor-group">
+              <label for="editStatusInput">STATUS / BIO</label>
+              <input type="text" id="editStatusInput" maxlength="90" placeholder="e.g. Grinding 1v1 ranked" autocomplete="off">
+            </div>
+            <div class="kx-editor-group">
+              <label for="editWeaponInput">MAIN WEAPON</label>
+              <input type="text" id="editWeaponInput" maxlength="40" placeholder="e.g. Void Katana" autocomplete="off">
+            </div>
+          </div>
+
+          <p class="kx-auth-error" id="profileEditorError" role="alert" hidden></p>
+
+          <div class="kx-editor-footer">
+            <button type="button" class="kx-editor-cancel" id="cancelEditProfileBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary-glow kx-editor-save">Save Profile</button>
+          </div>
+        </form>
+
+        <div class="kx-profile-stats-box">
+          <div class="kx-stat-ring" id="profileWinrateRing">
+            <span id="profileWinrateVal">96%</span>
+          </div>
+          <div class="kx-stat-col">
+            <small>ELO</small>
+            <strong id="profileEloVal">750</strong>
+          </div>
+          <div class="kx-stat-col">
+            <small>RECORD</small>
+            <strong id="profileRecordVal">24W-1L</strong>
+          </div>
+          <div class="kx-stat-col">
+            <small>STREAK</small>
+            <strong id="profileStreakVal">8W</strong>
+          </div>
+          <div class="kx-stat-col">
+            <small>BEST STREAK</small>
+            <strong id="profileBestStreakVal">14W</strong>
+          </div>
+        </div>
+
+        <div class="kx-profile-progress-wrap">
+          <div class="kx-profile-progress-labels">
+            <span id="profileTierLabel">S TIER</span>
+            <span id="profileTierNext">50 ELO to S+ Tier</span>
+          </div>
+          <div class="kx-profile-progress-track">
+            <div class="kx-profile-progress-fill" id="profileTierBar" style="width: 82%;"></div>
+          </div>
+        </div>
+
+        <div class="kx-profile-matches">
+          <div class="kx-profile-matches-head">
+            <span>RECENT VERIFIED MATCHES</span>
+            <small>#duel-matches</small>
+          </div>
+          <div class="kx-profile-matches-empty" id="profileMatchesEmpty">
+            No verified matches recorded yet for this duelist.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Admin Panel Modal (Leader / Localhost Only, Ctrl+Shift+A) -->
+  <div class="kx-modal-backdrop" id="adminPanelModal" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle" hidden>
+    <div class="kx-modal-card kx-admin-card">
+      <button type="button" class="kx-modal-close" id="adminPanelClose" aria-label="Close admin panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="kx-admin-head">
+        <span class="section-eyebrow">HIDDEN COMMAND | 2-STEP VERIFICATION</span>
+        <h2 class="kx-auth-title" id="adminPanelTitle">ADMIN ACCESS GATE</h2>
+      </div>
+
+      <!-- Step 1 & Step 2 Admin Verification -->
+      <div id="adminAuthGate">
+        <form id="adminPinStepForm" class="kx-admin-form" novalidate>
+          <div class="kx-editor-group">
+            <div class="kx-auth-label-row">
+              <label for="adminPinInput">STEP 1: ADMIN PIN</label>
+              <span class="kx-auth-hint">Local Test PIN: 999999</span>
+            </div>
+            <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="Enter 6-digit Admin PIN" required>
+          </div>
+          <p class="kx-auth-error" id="adminPinError" role="alert" hidden></p>
+          <div class="kx-editor-footer">
+            <button type="submit" class="btn btn-primary-glow kx-editor-save" id="adminPinSubmitBtn">
+              <span>Verify PIN</span>
+            </button>
+          </div>
+        </form>
+
+        <form id="admin2faStepForm" class="kx-admin-form" novalidate hidden>
+          <div class="kx-editor-group">
+            <div class="kx-auth-label-row">
+              <label for="admin2faInput">STEP 2: 2FA VERIFICATION CODE</label>
+              <span class="kx-auth-hint" id="admin2faHint">Code sent to Discord</span>
+            </div>
+            <input type="text" id="admin2faInput" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="Enter 6-digit verification code" required>
+          </div>
+          <p class="kx-auth-error" id="admin2faError" role="alert" hidden></p>
+          <div class="kx-editor-footer" style="justify-content:space-between;">
+            <button type="button" class="kx-editor-cancel" id="adminResend2faBtn">Resend Code</button>
+            <button type="submit" class="btn btn-primary-glow kx-editor-save" id="admin2faSubmitBtn">
+              <span>Unlock Admin Panel</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Unlocked Admin Content -->
+      <div id="adminUnlockedContent" hidden>
+        <form id="adminAssignForm" class="kx-admin-form" novalidate>
+          <div class="kx-editor-group">
+            <label for="adminMemberInput">MEMBER USERNAME</label>
+            <input type="text" id="adminMemberInput" list="adminMemberDatalist" maxlength="32" placeholder="Select or type member name" autocomplete="off" required>
+            <datalist id="adminMemberDatalist"></datalist>
+          </div>
+
+          <div class="kx-editor-row-2">
+            <div class="kx-editor-group">
+              <label for="adminQiRankSelect">CLAN RANK (QI TIER)</label>
+              <select id="adminQiRankSelect">
+                <option value="Q-S | QI-Singularity">Q-S | QI-Singularity</option>
+                <option value="Q-T | QI-Transcendence">Q-T | QI-Transcendence</option>
+                <option value="Q-1 | QI-Enlightenment">Q-1 | QI-Enlightenment</option>
+                <option value="Q-2 | QI-Mastery">Q-2 | QI-Mastery</option>
+                <option value="Q-3 | QI-Fusion">Q-3 | QI-Fusion</option>
+                <option value="Q-4 | QI-Awakening">Q-4 | QI-Awakening</option>
+              </select>
+            </div>
+            <div class="kx-editor-group">
+              <label for="adminStaffRoleSelect">AUTHORITY ROLE</label>
+              <select id="adminStaffRoleSelect">
+                <option value="Leader">Leader</option>
+                <option value="Co-Leader">Co-Leader</option>
+                <option value="Officer">Officer</option>
+                <option value="Member">Member</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="kx-vault-saved-msg" id="adminSavedMsg" hidden>Role assignment saved.</p>
+
+          <div class="kx-editor-footer">
+            <button type="submit" class="btn btn-primary-glow kx-editor-save" id="adminSaveBtn">Assign Role</button>
+          </div>
+        </form>
+
+        <div class="kx-admin-filter-wrap">
+          <input type="search" id="adminSearchInput" class="kx-admin-search" placeholder="Search member or role..." autocomplete="off" spellcheck="false">
+          <div class="kx-admin-tag-row" id="adminQiFilterBar" role="group" aria-label="Filter by QI level">
+            <button type="button" class="kx-preset-chip is-active" data-filter="ALL">All</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-S">Q-S</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-T">Q-T</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-1">Q-1</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-2">Q-2</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-3">Q-3</button>
+            <button type="button" class="kx-preset-chip" data-filter="Q-4">Q-4</button>
+            <button type="button" class="kx-preset-chip" data-filter="LEADERS">Leaders</button>
+          </div>
+        </div>
+
+        <div class="kx-admin-undo-bar" id="adminUndoBar" hidden>
+          <span id="adminUndoText">Action applied.</span>
+          <button type="button" class="kx-preset-chip is-active" id="adminUndoBtn">Undo</button>
+        </div>
+
+        <div class="kx-admin-confirm-bar" id="adminConfirmBar" hidden>
+          <span id="adminConfirmText">Are you sure?</span>
+          <div class="kx-admin-confirm-actions">
+            <button type="button" class="kx-preset-chip kx-btn-revoke" id="adminConfirmYesBtn">Yes, Confirm</button>
+            <button type="button" class="kx-preset-chip" id="adminConfirmCancelBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div class="kx-admin-roster-list" id="adminRosterList"></div>
+
+        <div class="kx-admin-2fa-box" id="adminRevokedBox" hidden>
+          <div class="kx-admin-2fa-head">
+            <h3>REVOKED / DELETED ACCOUNTS</h3>
+          </div>
+          <p class="kx-auth-hint" style="margin:0 0 8px;">Revoked accounts are blocked from logging in; remember to remove their Discord role too.</p>
+          <div class="kx-admin-roster-list" id="adminRevokedList"></div>
+        </div>
+
+        <div class="kx-admin-2fa-box" id="admin2faBox">
+          <div class="kx-admin-2fa-head">
+            <h3>LEADERSHIP 2FA ACCESS</h3>
+            <button type="button" class="kx-preset-chip" id="admin2faUnlockToggleBtn">Unlock 2FA Manager</button>
+          </div>
+          <div id="admin2faBody" hidden>
+            <form id="admin2faUnlockForm" class="kx-admin-2fa-unlock-form" novalidate>
+              <input type="password" id="admin2faUnlockPin" maxlength="6" inputmode="numeric" placeholder="Founder live 2FA / PIN (Founder only)" autocomplete="off">
+              <button type="submit" class="kx-preset-chip is-active" id="admin2faUnlockSubmitBtn">Unlock</button>
+            </form>
+            <p class="kx-auth-error" id="admin2faManageError" role="alert" hidden></p>
+            <div id="admin2faControls" hidden>
+              <div class="kx-admin-2fa-toolbar">
+                <button type="button" class="kx-preset-chip" id="adminAdd2faBtn">+ Issue 2FA Key</button>
+                <button type="button" class="kx-preset-chip" id="admin2faLockBtn">Lock</button>
+              </div>
+              <div class="kx-admin-roster-list" id="admin2faList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Crop & Reposition Modal -->
+  <div class="kx-modal-backdrop" id="cropModal" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle" hidden>
+    <div class="kx-modal-card kx-crop-card">
+      <button type="button" class="kx-modal-close" id="cropModalClose" aria-label="Cancel image crop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="kx-auth-header">
+        <span class="kx-auth-kicker">PROFILE MEDIA EDITOR</span>
+        <h2 id="cropModalTitle">ADJUST IMAGE</h2>
+        <p class="kx-auth-hint" style="margin:4px 0 0;">Drag to reposition, scroll or slide to zoom.</p>
+      </div>
+      <div class="kx-crop-stage" id="cropStage">
+        <img id="cropSourceImg" alt="Crop preview" draggable="false">
+        <div class="kx-crop-frame" id="cropFrame"></div>
+      </div>
+      <div class="kx-crop-controls">
+        <label class="kx-crop-zoom-label" for="cropZoomSlider">
+          <span>Zoom</span>
+          <span id="cropZoomValue">1.0x</span>
+        </label>
+        <input type="range" id="cropZoomSlider" min="1" max="3" step="0.02" value="1">
+      </div>
+      <div class="kx-crop-actions">
+        <button type="button" class="kx-preset-chip" id="cropResetBtn">Reset</button>
+        <div class="kx-crop-actions-right">
+          <button type="button" class="kx-preset-chip" id="cropCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-primary-glow" id="cropApplyBtn">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js?v=2.9"></script>
 
