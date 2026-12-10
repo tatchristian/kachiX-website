@@ -4560,12 +4560,12 @@ body.wallpaper-mode .corner-music-player {
 }
 
 .kx-oauth-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 10px;
 }
 
 .kx-oauth-btn {
+  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
