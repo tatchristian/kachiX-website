@@ -107,6 +107,15 @@ export async function onRequestPost(context) {
       ? founderIds.includes(String(session.discordId || ""))
       : (subLower === "kachi" || subLower === "shadows"));
 
+  const preGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+  const callerStaff = String(preGov?.roleOverrides?.[subLower]?.staffRole || "").toLowerCase();
+  const isAdminSession = session.role !== "member";
+  const isPromotedStaff = callerStaff === "leader" || callerStaff === "co-leader" || callerStaff === "officer";
+
+  if (!isFounder && !isAdminSession && !isPromotedStaff) {
+    return jsonResponse({ ok: false, denied: true, error: "Admin or staff authorization required." }, 403);
+  }
+
   if (action === "saveRosterGovernance") {
     const incomingOverrides = body?.roleOverrides && typeof body.roleOverrides === "object" ? body.roleOverrides : {};
     const incomingRevoked = Array.isArray(body?.revokedMembers) ? body.revokedMembers.map(String) : [];

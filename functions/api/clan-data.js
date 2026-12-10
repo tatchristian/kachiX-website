@@ -35,7 +35,7 @@ export async function onRequestGet(context) {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff"
       }
     });
