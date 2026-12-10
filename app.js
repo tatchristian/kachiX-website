@@ -1682,7 +1682,6 @@ function setupMemberAuthAndProfiles() {
     profileRankPill.textContent = `${(playerObj?.badge || "RANK #01").toUpperCase()} | CURRENT ERA`;
     profileRoleLabel.textContent = (playerObj?.role || session?.role || "MEMBER").toUpperCase();
     profileDisplayName.textContent = username;
-    const session = getAuthSession();
     const fallbackHandle = session && session.username.toLowerCase() === username.toLowerCase()
       ? (session.discordUsername || username)
       : username;
