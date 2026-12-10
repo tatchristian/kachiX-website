@@ -1219,7 +1219,7 @@ function getProfileOverrides() {
   }
 }
 
-function saveProfileOverride(username, data) {
+function saveProfileOverride(username, data, onServerError) {
   try {
     const all = getProfileOverrides();
     const key = String(username || "").toLowerCase();
@@ -1239,7 +1239,22 @@ function saveProfileOverride(username, data) {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ username, ...data })
-      }).catch(() => {});
+      })
+        .then(async res => {
+          if (!res.ok) {
+            let msg = `Server save failed (HTTP ${res.status}).`;
+            try {
+              const payload = await res.json();
+              if (payload?.error) msg = payload.error;
+            } catch {}
+            if (typeof onServerError === "function") onServerError(msg);
+          }
+        })
+        .catch(() => {
+          if (typeof onServerError === "function") {
+            onServerError("Network error saving profile to server.");
+          }
+        });
     }
     return true;
   } catch {
@@ -1259,6 +1274,7 @@ async function hydrateProfilesFromServer() {
     localStorage.setItem(KACHIX_PROFILE_OVERRIDES_KEY, JSON.stringify(merged));
     if (typeof renderRoster === "function") renderRoster();
     if (typeof renderLeadership === "function") renderLeadership();
+    window.dispatchEvent(new CustomEvent("kachix:profiles-hydrated"));
   } catch {
     // Non-fatal fallback to localStorage
   }
@@ -1806,6 +1822,10 @@ function setupMemberAuthAndProfiles() {
     );
   }
 
+  window.addEventListener("kachix:profiles-hydrated", () => {
+    syncVaultStudio(getAuthSession());
+  });
+
   vaultBannerPresets?.addEventListener("click", e => {
     const chip = e.target.closest(".kx-preset-chip");
     if (!chip) return;
@@ -1872,12 +1892,16 @@ function setupMemberAuthAndProfiles() {
     const finalStatus = (vaultStatusInput?.value || "").trim() || "Verified blade of KachiX.";
     const finalWeapon = (vaultWeaponInput?.value || "").trim() || "Void Katana";
 
-    const saved = saveProfileOverride(session.username, {
-      banner: finalBanner,
-      avatar: finalAvatar,
-      status: finalStatus,
-      weapon: finalWeapon
-    });
+    const saved = saveProfileOverride(
+      session.username,
+      {
+        banner: finalBanner,
+        avatar: finalAvatar,
+        status: finalStatus,
+        weapon: finalWeapon
+      },
+      msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
+    );
     if (!saved) {
       triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Browser storage is full. Use a smaller image or https:// URL.");
       return;
@@ -2127,6 +2151,10 @@ function setupMemberAuthAndProfiles() {
     );
   }
 
+  window.addEventListener("kachix:profiles-hydrated", () => {
+    syncVaultStudio(getAuthSession());
+  });
+
   vaultBannerPresets?.addEventListener("click", e => {
     const chip = e.target.closest(".kx-preset-chip");
     if (!chip) return;
@@ -2193,12 +2221,16 @@ function setupMemberAuthAndProfiles() {
     const finalStatus = (vaultStatusInput?.value || "").trim() || "Verified blade of KachiX.";
     const finalWeapon = (vaultWeaponInput?.value || "").trim() || "Void Katana";
 
-    const saved = saveProfileOverride(session.username, {
-      banner: finalBanner,
-      avatar: finalAvatar,
-      status: finalStatus,
-      weapon: finalWeapon
-    });
+    const saved = saveProfileOverride(
+      session.username,
+      {
+        banner: finalBanner,
+        avatar: finalAvatar,
+        status: finalStatus,
+        weapon: finalWeapon
+      },
+      msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
+    );
     if (!saved) {
       triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Browser storage is full. Use a smaller image or https:// URL.");
       return;
