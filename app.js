@@ -181,11 +181,21 @@ function renderRoster() {
     const override = typeof getProfileOverrides === "function"
       ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
       : null;
+    const govEntry = typeof getAdminRoleOverrides === "function"
+      ? getAdminRoleOverrides()[String(player?.name || "").toLowerCase()]
+      : null;
     const session = typeof getAuthSession === "function" ? getAuthSession() : null;
     const displayDiscord =
       session && session.username?.toLowerCase() === String(player?.name || "").toLowerCase() && session.discordUsername
         ? `@${session.discordUsername}`
         : player.discord;
+    const displayRole = govEntry
+      ? `${govEntry.staffRole} | ${govEntry.qiRank.split(" | ")[0]}`
+      : player.role;
+    const displayDivision = govEntry
+      ? govEntry.qiRank.split(" | ")[0]
+      : player.division;
+    const displayBadge = govEntry ? govEntry.qiRank : (player.badge || "Elite");
     const displayWeapon = override?.weapon || player.weapon || "Main";
     const robloxHref =
       override?.robloxUrl && /^https:\/\/(www\.)?roblox\.com\/.+/i.test(override.robloxUrl)
@@ -199,15 +209,15 @@ function renderRoster() {
         </div>
         <div class="player-meta">
           <h3 class="player-name">${escapeHtml(player.name)}</h3>
-          <span class="player-role">${escapeHtml(player.role)}</span>
-          <span class="player-division-tag">[KX] ${escapeHtml(player.division)} Division</span>
+          <span class="player-role">${escapeHtml(displayRole)}</span>
+          <span class="player-division-tag">[KX] ${escapeHtml(displayDivision)} Division</span>
         </div>
       </div>
 
       <div class="duelist-spec-bar">
         <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
         <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge">${escapeHtml(displayWeapon)} | ${escapeHtml(player.badge || 'Elite')}</span>
+        <span class="spec-badge">${escapeHtml(displayWeapon)} | ${escapeHtml(displayBadge)}</span>
       </div>
 
       <div class="card-bottom">
@@ -1633,17 +1643,23 @@ function setupMemberAuthAndProfiles() {
       return;
     }
     const override = getProfileOverrides()[session.username.toLowerCase()] || {};
+    const govEntry = typeof getAdminRoleOverrides === "function"
+      ? getAdminRoleOverrides()[session.username.toLowerCase()]
+      : null;
+    const qiRank = govEntry?.qiRank || "Q-4 | QI-Awakening";
+    const divCode = qiRank.split(" | ")[0];
+    const staffRole = govEntry?.staffRole || session.role || "Verified Member";
     ROSTER_DATA.push({
       id: session.discordId || String(ROSTER_DATA.length + 1),
       name: session.username,
-      role: session.role || "Verified Member",
-      division: "Q-4",
+      role: govEntry ? `${staffRole} | ${divCode}` : staffRole,
+      division: divCode,
       discord: `@${session.discordUsername || session.username}`,
       kd: "-",
       winRate: "-",
       weapon: override.weapon || "Void Katana",
-      badge: "Verified",
-      isLeader: false
+      badge: govEntry ? qiRank : "Verified",
+      isLeader: staffRole === "Leader" || staffRole === "Co-Leader"
     });
     if (typeof renderRoster === "function") renderRoster();
   }
@@ -2670,7 +2686,13 @@ function applyAdminRoleOverrides() {
   if (typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
   const revokedSet = new Set(getRevokedMembers().map(n => String(n).toLowerCase()));
   const custom = getCustomMembers();
-  const merged = [...BASE_ROSTER_SNAPSHOT.map(p => ({ ...p }))];
+  const merged = (Array.isArray(ROSTER_DATA) && ROSTER_DATA.length ? ROSTER_DATA : BASE_ROSTER_SNAPSHOT).map(p => ({ ...p }));
+
+  BASE_ROSTER_SNAPSHOT.forEach(b => {
+    if (!merged.some(p => p.name.toLowerCase() === b.name.toLowerCase())) {
+      merged.push({ ...b });
+    }
+  });
 
   custom.forEach(c => {
     if (!merged.some(p => p.name.toLowerCase() === c.name.toLowerCase())) {
@@ -2750,7 +2772,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     if (isLocal || !adminSessionToken) return;
     try {
-      await fetch("/api/admin/state", {
+      const res = await fetch("/api/admin/state", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2763,8 +2785,16 @@ document.addEventListener("DOMContentLoaded", () => {
           autoMembers: getAutoRosterMembers()
         })
       });
+      if (!res.ok) {
+        let msg = `Admin save failed (HTTP ${res.status}).`;
+        try {
+          const payload = await res.json();
+          if (payload?.error) msg = payload.error;
+        } catch {}
+        if (typeof showToast === "function") showToast(msg);
+      }
     } catch {
-      // Non-fatal
+      if (typeof showToast === "function") showToast("Network error saving admin changes to server.");
     }
   }
 
