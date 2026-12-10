@@ -2675,7 +2675,7 @@ document.addEventListener("DOMContentLoaded", () => {
           action: "saveRosterGovernance",
           roleOverrides: getAdminRoleOverrides(),
           revokedMembers: getRevokedMembers(),
-          autoMembers: getAutoRosterMembers()
+          autoMembers: typeof getCustomMembers === "function" ? getCustomMembers() : []
         })
       });
       if (!res.ok) {
@@ -2686,8 +2686,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch {}
         if (typeof showToast === "function") showToast(msg);
       }
-    } catch {
-      if (typeof showToast === "function") showToast("Network error saving admin changes to server.");
+    } catch (err) {
+      if (typeof showToast === "function") showToast(`Server sync error: ${err?.message || "network error"}`);
     }
   }
 
@@ -2711,7 +2711,7 @@ document.addEventListener("DOMContentLoaded", () => {
         saveRevokedMembers(data.governance.revokedMembers);
       }
       if (Array.isArray(data.governance.autoMembers) && data.governance.autoMembers.length) {
-        saveAutoRosterMembers(data.governance.autoMembers);
+        if (typeof saveCustomMembers === "function") saveCustomMembers(data.governance.autoMembers);
       }
       if (Array.isArray(data.governance.pinnedAnnouncements) && data.governance.pinnedAnnouncements.length) {
         savePinnedAnnouncements(data.governance.pinnedAnnouncements);
