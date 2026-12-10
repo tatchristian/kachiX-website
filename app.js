@@ -1375,6 +1375,28 @@ async function hydrateProfilesFromServer() {
     if (!data?.synced || !data.profiles || typeof data.profiles !== "object") return;
     const merged = { ...getProfileOverrides(), ...data.profiles };
     localStorage.setItem(KACHIX_PROFILE_OVERRIDES_KEY, JSON.stringify(merged));
+    if (Array.isArray(ROSTER_DATA)) {
+      Object.values(merged).forEach(prof => {
+        const pname = String(prof?.username || "").trim();
+        if (!pname) return;
+        const exists = ROSTER_DATA.some(p => String(p?.name || "").toLowerCase() === pname.toLowerCase());
+        if (!exists) {
+          ROSTER_DATA.push({
+            id: String(ROSTER_DATA.length + 1),
+            name: pname,
+            role: "Verified Member",
+            division: "Q-4",
+            discord: `@${pname}`,
+            kd: "-",
+            winRate: "-",
+            weapon: prof.weapon || "Void Katana",
+            badge: "Verified",
+            isLeader: false
+          });
+        }
+      });
+    }
+    if (typeof applyAdminRoleOverrides === "function") applyAdminRoleOverrides();
     if (typeof renderRoster === "function") renderRoster();
     if (typeof renderLeadership === "function") renderLeadership();
     window.dispatchEvent(new CustomEvent("kachix:profiles-hydrated"));
@@ -2548,8 +2570,27 @@ function applyAdminRoleOverrides() {
     }
   });
 
-  const active = merged.filter(p => !revokedSet.has(p.name.toLowerCase()));
   const overrides = getAdminRoleOverrides();
+  Object.entries(overrides).forEach(([uname, entry]) => {
+    if (!revokedSet.has(uname) && !merged.some(p => p.name.toLowerCase() === uname)) {
+      const divCode = String(entry?.qiRank || "Q-4 | QI-Awakening").split(" | ")[0];
+      const staffRole = entry?.staffRole || "Member";
+      merged.push({
+        id: String(merged.length + 1),
+        name: uname,
+        role: `${staffRole} | ${divCode}`,
+        division: divCode,
+        discord: `@${uname}`,
+        kd: "-",
+        winRate: "-",
+        weapon: "Void Katana",
+        badge: entry?.qiRank || "Q-4 | QI-Awakening",
+        isLeader: staffRole === "Leader" || staffRole === "Co-Leader"
+      });
+    }
+  });
+
+  const active = merged.filter(p => !revokedSet.has(p.name.toLowerCase()));
   active.forEach(player => {
     const entry = overrides[player.name.toLowerCase()];
     if (entry) {
