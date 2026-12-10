@@ -224,7 +224,14 @@ export async function onRequestPost(context) {
   const expiresAt = Date.now() + 2 * 60 * 60 * 1000;
   const sub = String(body?.username || "Leader").trim().slice(0, 48) || "Leader";
   const discordId = String(body?.discordId || "").replace(/[^0-9]/g, "").slice(0, 20);
-  const token = await signAdminToken({ sub, discordId, exp: expiresAt }, env.ADMIN_SESSION_SECRET || env.ADMIN_PIN);
+  let isFounder = false;
+  const memberToken = String(body?.memberToken || "").trim();
+  if (memberToken) {
+    const memberSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+    const memberSession = await verifyAdminToken(memberToken, memberSecret);
+    if (memberSession?.isFounder) isFounder = true;
+  }
+  const token = await signAdminToken({ sub, discordId, isFounder, exp: expiresAt }, env.ADMIN_SESSION_SECRET || env.ADMIN_PIN);
 
   return jsonResponse({ ok: true, token, expiresAt }, 200);
 }

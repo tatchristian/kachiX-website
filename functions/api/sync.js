@@ -103,6 +103,7 @@ export async function onRequestPost(context) {
         division: cleanStr(p?.division, 25) || "1v1",
         discord: cleanStr(p?.discord, 40),
         kd: cleanStr(p?.kd, 12) || "-",
+        glory: Number.isFinite(Number(p?.glory ?? p?.kd)) ? Number(p?.glory ?? p?.kd) : 0,
         winRate: cleanStr(p?.winRate, 12) || "-",
         weapon: cleanStr(p?.weapon, 30) || "Main",
         badge: cleanStr(p?.badge, 30) || "Roster",

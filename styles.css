@@ -5833,3 +5833,91 @@ body.wallpaper-mode .corner-music-player {
   display: flex;
   gap: 8px;
 }
+
+/* Members Only spacing & Glory Tracker sub-tab */
+.section-members-only {
+  padding-bottom: 96px;
+}
+
+.kx-vault-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.kx-vault-glory {
+  background: rgba(14, 16, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.kx-vault-glory-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kx-vault-glory-head h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  color: #ff6b7d;
+}
+
+.kx-vault-glory-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kx-vault-glory-controls input {
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 10, 14, 0.85);
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.kx-glory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.kx-glory-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.kx-glory-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kx-glory-rank {
+  font-weight: 700;
+  color: #ef233c;
+  min-width: 30px;
+}
+
+.kx-glory-score {
+  font-weight: 700;
+  color: #fbbf24;
+  font-size: 0.88rem;
+}

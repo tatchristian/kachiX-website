@@ -52,7 +52,8 @@ function parseCookies(header) {
 
 async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName = "Member") {
   const verifiedRoleEnv = env.KACHIX_VERIFIED_ROLE_IDS || env.KACHIX_VERIFIED_ROLE_ID;
-  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID || !verifiedRoleEnv) {
+  const founderRoleEnv = env.FOUNDER_ROLE_IDS || "";
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID || (!verifiedRoleEnv && !founderRoleEnv)) {
     return { ok: false, status: 503, error: "Discord auth env vars not configured." };
   }
 
@@ -65,7 +66,11 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
   }
 
   const member = await memberRes.json();
-  const allowedRoleIds = verifiedRoleEnv.split(",").map(s => s.trim()).filter(Boolean);
+  const founderRoleIds = founderRoleEnv.split(",").map(s => s.trim()).filter(Boolean);
+  const allowedRoleIds = [
+    ...String(verifiedRoleEnv || "").split(",").map(s => s.trim()).filter(Boolean),
+    ...founderRoleIds
+  ];
   const memberRoles = Array.isArray(member.roles) ? member.roles : [];
   const isVerifiedClanMember = allowedRoleIds.some(id => memberRoles.includes(id));
   if (!isVerifiedClanMember) {
@@ -100,12 +105,12 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
   }
 
   const founderIds = String(env.FOUNDER_DISCORD_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
-  const isFounder = founderIds.includes(String(discordUserId));
+  const isFounder = founderIds.includes(String(discordUserId)) || founderRoleIds.some(id => memberRoles.includes(id));
   const assignedRole = isFounder ? "Founder" : "Verified Member";
 
   const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
   const token = tokenSecret
-    ? await signAdminToken({ sub: username, discordId: String(discordUserId), role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
+    ? await signAdminToken({ sub: username, discordId: String(discordUserId), isFounder, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
     : "";
 
   return { ok: true, status: 200, username, discordId: String(discordUserId), role: assignedRole, roles: memberRoles, token };

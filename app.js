@@ -523,6 +523,15 @@ async function loadLiveClanData() {
         renderRoster();
         renderLeadership();
       }
+      if (payload.data.updatedAt) {
+        const updatedEl = document.getElementById("vaultGloryUpdated");
+        if (updatedEl) {
+          updatedEl.textContent = `Last KDB Sync: ${new Date(payload.data.updatedAt).toLocaleString()}`;
+        }
+      }
+      if (typeof window.renderVaultGloryTracker === "function") {
+        window.renderVaultGloryTracker();
+      }
       if (Array.isArray(payload.data.announcements) && payload.data.announcements.length > 0) {
         renderSyncedAnnouncements("announcementsList", payload.data.announcements);
       }
@@ -2960,7 +2969,8 @@ document.addEventListener("DOMContentLoaded", () => {
             pin: (adminPinInput?.value || "").trim(),
             totp: enteredCode,
             username: session?.username || "Leader",
-            discordId: session?.discordId || ""
+            discordId: session?.discordId || "",
+            memberToken: session?.token || ""
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -3066,5 +3076,73 @@ document.addEventListener("DOMContentLoaded", () => {
 
   mobileDrawer.querySelectorAll("a, button").forEach(el => {
     el.addEventListener("click", closeMobileDrawer);
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const subTabs = document.getElementById("vaultSubTabs");
+  const profileTab = document.getElementById("vaultProfileTab");
+  const gloryTab = document.getElementById("vaultGloryTab");
+  const gloryList = document.getElementById("vaultGloryList");
+  const glorySearch = document.getElementById("vaultGlorySearch");
+  let glorySort = "glory";
+
+  function renderVaultGloryTracker() {
+    if (!gloryList || typeof ROSTER_DATA === "undefined") return;
+    const query = (glorySearch?.value || "").trim().toLowerCase();
+    const rows = ROSTER_DATA.map(p => {
+      const num = Number(p.glory ?? p.kd);
+      return { ...p, gloryNum: Number.isFinite(num) ? num : 0 };
+    }).filter(p => !query || p.name.toLowerCase().includes(query) || String(p.role || "").toLowerCase().includes(query));
+
+    if (glorySort === "az") {
+      rows.sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      rows.sort((a, b) => b.gloryNum - a.gloryNum || a.name.localeCompare(b.name));
+    }
+
+    if (!rows.length) {
+      gloryList.innerHTML = `<div class="kx-glory-row"><span>No matching clan members found.</span></div>`;
+      return;
+    }
+
+    gloryList.innerHTML = rows.map((p, idx) => `
+      <div class="kx-glory-row">
+        <div class="kx-glory-left">
+          <span class="kx-glory-rank">#${idx + 1}</span>
+          <div>
+            <strong>${escapeHtml(p.name)}</strong>
+            <span class="kx-auth-hint" style="display:block;">${escapeHtml(p.role || "Clan Member")}</span>
+          </div>
+        </div>
+        <span class="kx-glory-score">${escapeHtml(String(p.gloryNum))} Glory</span>
+      </div>
+    `).join("");
+  }
+  window.renderVaultGloryTracker = renderVaultGloryTracker;
+
+  subTabs?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-vault-tab]");
+    if (!btn) return;
+    const target = btn.dataset.vaultTab;
+    subTabs.querySelectorAll("[data-vault-tab]").forEach(b => {
+      const active = b.dataset.vaultTab === target;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    if (profileTab) profileTab.hidden = target !== "profile";
+    if (gloryTab) gloryTab.hidden = target !== "glory";
+    if (target === "glory") renderVaultGloryTracker();
+  });
+
+  glorySearch?.addEventListener("input", renderVaultGloryTracker);
+  gloryTab?.addEventListener("click", e => {
+    const sortBtn = e.target.closest("[data-glory-sort]");
+    if (!sortBtn) return;
+    glorySort = sortBtn.dataset.glorySort || "glory";
+    gloryTab.querySelectorAll("[data-glory-sort]").forEach(b => {
+      b.classList.toggle("is-active", b.dataset.glorySort === glorySort);
+    });
+    renderVaultGloryTracker();
   });
 });

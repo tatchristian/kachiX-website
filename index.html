@@ -592,6 +592,12 @@
           </div>
         </div>
 
+        <div class="kx-vault-tabs" id="vaultSubTabs" role="tablist" aria-label="Members Only sections">
+          <button type="button" class="kx-preset-chip is-active" data-vault-tab="profile" role="tab" aria-selected="true">Edit Clan Profile</button>
+          <button type="button" class="kx-preset-chip" data-vault-tab="glory" role="tab" aria-selected="false">Glory Tracker (KDB)</button>
+        </div>
+
+        <div id="vaultProfileTab">
         <div class="kx-vault-studio">
           <div class="kx-vault-preview">
             <div class="kx-vault-banner">
@@ -662,6 +668,22 @@
               </button>
             </div>
           </form>
+        </div>
+        </div>
+
+        <div class="kx-vault-glory" id="vaultGloryTab" hidden>
+          <div class="kx-vault-glory-head">
+            <div>
+              <h3>KDB GLORY TRACKER</h3>
+              <p class="kx-auth-hint" id="vaultGloryUpdated" style="margin:4px 0 0;">Synced from KDB snapshots &amp; active roster.</p>
+            </div>
+            <div class="kx-vault-glory-controls">
+              <input type="text" id="vaultGlorySearch" placeholder="Search member..." maxlength="32" autocomplete="off">
+              <button type="button" class="kx-preset-chip is-active" data-glory-sort="glory">Highest Glory</button>
+              <button type="button" class="kx-preset-chip" data-glory-sort="az">A–Z</button>
+            </div>
+          </div>
+          <div class="kx-glory-list" id="vaultGloryList"></div>
         </div>
       </div>
     </section>
@@ -875,12 +897,6 @@
 
       <div class="footer-bottom">
         <div>© 2026 KachiX Organization. Sovereign Leadership | Kachi. Curated & verified December 2026.</div>
-        <div class="footer-version-badge">
-          <a href="classic/" class="version-switch-link" title="Switch to the archived Classic v1 release">
-            <span class="version-switch-dot"></span>
-            <span>Torii Shrine | Switch to Classic v1 →</span>
-          </a>
-        </div>
         <div class="footer-server-regions">SERVER: US-EAST / EU-CENTRAL / JP-TOKYO</div>
       </div>
 
