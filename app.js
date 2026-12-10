@@ -2699,8 +2699,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) return;
       const data = await res.json();
       if (!data?.synced || !data.governance) return;
-      const mergedRoles = { ...getAdminRoleOverrides(), ...(data.governance.roleOverrides || {}) };
+      const localOverrides = getAdminRoleOverrides();
+      const serverOverrides = data.governance.roleOverrides || {};
+      const hasLocalOnly = Object.keys(localOverrides).some(k => !serverOverrides[k]);
+      const mergedRoles = { ...localOverrides, ...serverOverrides };
       localStorage.setItem(KACHIX_ADMIN_ROLES_KEY, JSON.stringify(mergedRoles));
+      if (hasLocalOnly && isFounderSession()) {
+        syncGovernanceToServer();
+      }
       if (Array.isArray(data.governance.revokedMembers) && data.governance.revokedMembers.length) {
         saveRevokedMembers(data.governance.revokedMembers);
       }
