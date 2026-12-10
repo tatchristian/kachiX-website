@@ -1731,6 +1731,26 @@ function setupMemberAuthAndProfiles() {
   let vaultDraftBanner = BANNER_PRESETS["crimson-shrine"];
   let vaultDraftAvatar = AVATAR_PRESETS["crest"];
 
+  function updateSlidingPill(container) {
+    if (!container) return;
+    const active = container.querySelector(".kx-preset-chip.is-active");
+    let slider = container.querySelector(":scope > .kx-pill-slider");
+    if (!slider) {
+      slider = document.createElement("span");
+      slider.className = "kx-pill-slider";
+      slider.setAttribute("aria-hidden", "true");
+      container.prepend(slider);
+    }
+    if (!active || active.offsetWidth === 0) {
+      slider.style.opacity = "0";
+      return;
+    }
+    slider.style.opacity = "1";
+    slider.style.width = `${active.offsetWidth}px`;
+    slider.style.height = `${active.offsetHeight}px`;
+    slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+  }
+
   function syncPresetSelection(container, dataAttr, presetsMap, currentValue, customRow, urlInput) {
     if (!container) return;
     const matchedKey = Object.entries(presetsMap).find(([, val]) => val === currentValue)?.[0];
@@ -1744,6 +1764,7 @@ function setupMemberAuthAndProfiles() {
         ? currentValue
         : "";
     }
+    requestAnimationFrame(() => updateSlidingPill(container));
   }
 
   function syncVaultStudio(session) {
@@ -1791,14 +1812,15 @@ function setupMemberAuthAndProfiles() {
     vaultBannerPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
     const customRow = document.getElementById("vaultBannerCustomRow");
+    if (customRow) customRow.hidden = chip.dataset.banner !== "custom";
     if (chip.dataset.banner === "custom") {
-      if (customRow) customRow.hidden = false;
+      updateSlidingPill(vaultBannerPresets);
       return;
     }
-    if (customRow) customRow.hidden = true;
     if (vaultBannerUrl) vaultBannerUrl.value = "";
     vaultDraftBanner = BANNER_PRESETS[chip.dataset.banner] || vaultDraftBanner;
     if (vaultBannerPreview) vaultBannerPreview.src = vaultDraftBanner;
+    updateSlidingPill(vaultBannerPresets);
   });
 
   vaultAvatarPresets?.addEventListener("click", e => {
@@ -1807,14 +1829,15 @@ function setupMemberAuthAndProfiles() {
     vaultAvatarPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
     const customRow = document.getElementById("vaultAvatarCustomRow");
+    if (customRow) customRow.hidden = chip.dataset.avatar !== "custom";
     if (chip.dataset.avatar === "custom") {
-      if (customRow) customRow.hidden = false;
+      updateSlidingPill(vaultAvatarPresets);
       return;
     }
-    if (customRow) customRow.hidden = true;
     if (vaultAvatarUrl) vaultAvatarUrl.value = "";
     vaultDraftAvatar = AVATAR_PRESETS[chip.dataset.avatar] || vaultDraftAvatar;
     if (vaultAvatarPreview) vaultAvatarPreview.src = vaultDraftAvatar;
+    updateSlidingPill(vaultAvatarPresets);
   });
 
   bindSecureImageUpload(vaultBannerFile, vaultBannerPreview, vaultSaveProfileBtn, vaultEditorError, 800, val => {
@@ -2029,6 +2052,26 @@ function setupMemberAuthAndProfiles() {
   let vaultDraftBanner = BANNER_PRESETS["crimson-shrine"];
   let vaultDraftAvatar = AVATAR_PRESETS["crest"];
 
+  function updateSlidingPill(container) {
+    if (!container) return;
+    const active = container.querySelector(".kx-preset-chip.is-active");
+    let slider = container.querySelector(":scope > .kx-pill-slider");
+    if (!slider) {
+      slider = document.createElement("span");
+      slider.className = "kx-pill-slider";
+      slider.setAttribute("aria-hidden", "true");
+      container.prepend(slider);
+    }
+    if (!active || active.offsetWidth === 0) {
+      slider.style.opacity = "0";
+      return;
+    }
+    slider.style.opacity = "1";
+    slider.style.width = `${active.offsetWidth}px`;
+    slider.style.height = `${active.offsetHeight}px`;
+    slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+  }
+
   function syncPresetSelection(container, dataAttr, presetsMap, currentValue, customRow, urlInput) {
     if (!container) return;
     const matchedKey = Object.entries(presetsMap).find(([, val]) => val === currentValue)?.[0];
@@ -2042,6 +2085,7 @@ function setupMemberAuthAndProfiles() {
         ? currentValue
         : "";
     }
+    requestAnimationFrame(() => updateSlidingPill(container));
   }
 
   function syncVaultStudio(session) {
@@ -2089,14 +2133,15 @@ function setupMemberAuthAndProfiles() {
     vaultBannerPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
     const customRow = document.getElementById("vaultBannerCustomRow");
+    if (customRow) customRow.hidden = chip.dataset.banner !== "custom";
     if (chip.dataset.banner === "custom") {
-      if (customRow) customRow.hidden = false;
+      updateSlidingPill(vaultBannerPresets);
       return;
     }
-    if (customRow) customRow.hidden = true;
     if (vaultBannerUrl) vaultBannerUrl.value = "";
     vaultDraftBanner = BANNER_PRESETS[chip.dataset.banner] || vaultDraftBanner;
     if (vaultBannerPreview) vaultBannerPreview.src = vaultDraftBanner;
+    updateSlidingPill(vaultBannerPresets);
   });
 
   vaultAvatarPresets?.addEventListener("click", e => {
@@ -2105,14 +2150,15 @@ function setupMemberAuthAndProfiles() {
     vaultAvatarPresets.querySelectorAll(".kx-preset-chip").forEach(c => c.classList.remove("is-active"));
     chip.classList.add("is-active");
     const customRow = document.getElementById("vaultAvatarCustomRow");
+    if (customRow) customRow.hidden = chip.dataset.avatar !== "custom";
     if (chip.dataset.avatar === "custom") {
-      if (customRow) customRow.hidden = false;
+      updateSlidingPill(vaultAvatarPresets);
       return;
     }
-    if (customRow) customRow.hidden = true;
     if (vaultAvatarUrl) vaultAvatarUrl.value = "";
     vaultDraftAvatar = AVATAR_PRESETS[chip.dataset.avatar] || vaultDraftAvatar;
     if (vaultAvatarPreview) vaultAvatarPreview.src = vaultDraftAvatar;
+    updateSlidingPill(vaultAvatarPresets);
   });
 
   bindSecureImageUpload(vaultBannerFile, vaultBannerPreview, vaultSaveProfileBtn, vaultEditorError, 800, val => {
@@ -3265,6 +3311,26 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   window.renderVaultGloryTracker = renderVaultGloryTracker;
 
+  function positionSubTabsPill() {
+    if (!subTabs) return;
+    const active = subTabs.querySelector(".kx-preset-chip.is-active");
+    let slider = subTabs.querySelector(":scope > .kx-pill-slider");
+    if (!slider) {
+      slider = document.createElement("span");
+      slider.className = "kx-pill-slider";
+      slider.setAttribute("aria-hidden", "true");
+      subTabs.prepend(slider);
+    }
+    if (!active || active.offsetWidth === 0) {
+      slider.style.opacity = "0";
+      return;
+    }
+    slider.style.opacity = "1";
+    slider.style.width = `${active.offsetWidth}px`;
+    slider.style.height = `${active.offsetHeight}px`;
+    slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+  }
+
   subTabs?.addEventListener("click", e => {
     const btn = e.target.closest("[data-vault-tab]");
     if (!btn) return;
@@ -3274,10 +3340,31 @@ document.addEventListener("DOMContentLoaded", () => {
       b.classList.toggle("is-active", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
     });
+    positionSubTabsPill();
     if (profileTab) profileTab.hidden = target !== "profile";
     if (gloryTab) gloryTab.hidden = target !== "glory";
     if (target === "glory") renderVaultGloryTracker();
   });
+
+  if (typeof ResizeObserver !== "undefined") {
+    const pillObserver = new ResizeObserver(entries => {
+      entries.forEach(entry => {
+        const el = entry.target;
+        const active = el.querySelector(".kx-preset-chip.is-active");
+        const slider = el.querySelector(":scope > .kx-pill-slider");
+        if (slider && active && active.offsetWidth > 0) {
+          slider.style.opacity = "1";
+          slider.style.width = `${active.offsetWidth}px`;
+          slider.style.height = `${active.offsetHeight}px`;
+          slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+        }
+      });
+    });
+    [subTabs, document.getElementById("vaultBannerPresets"), document.getElementById("vaultAvatarPresets")]
+      .filter(Boolean)
+      .forEach(el => pillObserver.observe(el));
+  }
+  requestAnimationFrame(positionSubTabsPill);
 
   glorySearch?.addEventListener("input", renderVaultGloryTracker);
   gloryTab?.addEventListener("click", e => {

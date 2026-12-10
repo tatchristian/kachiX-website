@@ -5840,6 +5840,7 @@ body.wallpaper-mode .corner-music-player {
 }
 
 .kx-vault-tabs {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -5852,22 +5853,55 @@ body.wallpaper-mode .corner-music-player {
   backdrop-filter: blur(12px);
 }
 
+#vaultBannerPresets,
+#vaultAvatarPresets {
+  position: relative;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 5px;
+}
+
+.kx-pill-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.26);
+  border: 1px solid rgba(248, 113, 113, 0.48);
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.25);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.2s ease;
+}
+
+.kx-vault-tabs .kx-preset-chip,
+#vaultBannerPresets .kx-preset-chip,
+#vaultAvatarPresets .kx-preset-chip {
+  position: relative;
+  z-index: 1;
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  transition: color 0.2s ease;
+}
+
 .kx-vault-tabs .kx-preset-chip {
   padding: 12px 26px;
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  border-radius: 999px;
-  border-color: transparent;
-  background: transparent;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.kx-vault-tabs .kx-preset-chip.is-active {
-  background: rgba(220, 38, 38, 0.24);
-  border-color: rgba(248, 113, 113, 0.45);
+.kx-vault-tabs .kx-preset-chip.is-active,
+#vaultBannerPresets .kx-preset-chip.is-active,
+#vaultAvatarPresets .kx-preset-chip.is-active {
+  background: transparent;
+  border-color: transparent;
   color: #fff;
-  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.25);
 }
 
 .kx-vault-glory {
