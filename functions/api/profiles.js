@@ -167,5 +167,36 @@ export async function onRequestPost(context) {
     await env.KACHIX_DATA.put("profiles_index", JSON.stringify(index.slice(0, 200)));
   }
 
+  // Ensure anyone who saves a profile is also listed in public clan_data.roster for all visitors
+  try {
+    const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
+    const roster = Array.isArray(clanData.roster) ? clanData.roster : [];
+    const existingMember = roster.find(p => String(p?.name || "").trim().toLowerCase() === key);
+    if (!existingMember) {
+      roster.push({
+        id: String(session.discordId || roster.length + 1),
+        name: username,
+        role: session.isFounder ? "Founder" : "Verified Member",
+        division: "Q-4",
+        discord: `@${username}`,
+        kd: "-",
+        glory: 0,
+        winRate: "-",
+        weapon: updated.weapon || "Void Katana",
+        badge: "Verified",
+        isLeader: Boolean(session.isFounder)
+      });
+    } else if (updated.weapon) {
+      existingMember.weapon = updated.weapon;
+    }
+    await env.KACHIX_DATA.put("clan_data", JSON.stringify({
+      ...clanData,
+      updatedAt: new Date().toISOString(),
+      roster
+    }));
+  } catch {
+    // Non-fatal
+  }
+
   return jsonResponse({ ok: true, profile: updated }, 200);
 }
