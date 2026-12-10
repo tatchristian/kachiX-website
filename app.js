@@ -546,6 +546,7 @@ async function loadLiveClanData() {
     if (payload?.ok && payload?.synced && payload.data) {
       if (Array.isArray(payload.data.roster) && payload.data.roster.length > 0) {
         ROSTER_DATA = payload.data.roster;
+        window.dispatchEvent(new CustomEvent("kachix:clan-data-loaded"));
         renderRoster();
         renderLeadership();
       }
@@ -1610,8 +1611,14 @@ function setupMemberAuthAndProfiles() {
 
   function ensureSignedInMemberInRoster(session) {
     if (!session || !session.username || typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
-    const exists = ROSTER_DATA.some(p => String(p.name || "").toLowerCase() === session.username.toLowerCase());
-    if (exists) return;
+    const existing = ROSTER_DATA.find(p => String(p.name || "").toLowerCase() === session.username.toLowerCase());
+    if (existing) {
+      if (session.discordUsername && existing.discord !== `@${session.discordUsername}`) {
+        existing.discord = `@${session.discordUsername}`;
+        if (typeof renderRoster === "function") renderRoster();
+      }
+      return;
+    }
     const override = getProfileOverrides()[session.username.toLowerCase()] || {};
     ROSTER_DATA.push({
       id: session.discordId || String(ROSTER_DATA.length + 1),
@@ -1884,6 +1891,10 @@ function setupMemberAuthAndProfiles() {
 
   window.addEventListener("kachix:profiles-hydrated", () => {
     syncNavAuthState();
+  });
+  window.addEventListener("kachix:clan-data-loaded", () => {
+    ensureSignedInMemberInRoster(getAuthSession());
+    if (typeof applyAdminRoleOverrides === "function") applyAdminRoleOverrides();
   });
 
   vaultBannerPresets?.addEventListener("click", e => {
@@ -2219,6 +2230,10 @@ function setupMemberAuthAndProfiles() {
 
   window.addEventListener("kachix:profiles-hydrated", () => {
     syncNavAuthState();
+  });
+  window.addEventListener("kachix:clan-data-loaded", () => {
+    ensureSignedInMemberInRoster(getAuthSession());
+    if (typeof applyAdminRoleOverrides === "function") applyAdminRoleOverrides();
   });
 
   vaultBannerPresets?.addEventListener("click", e => {

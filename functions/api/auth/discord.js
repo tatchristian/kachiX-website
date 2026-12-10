@@ -115,13 +115,13 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
       const roster = Array.isArray(existing.roster) ? existing.roster : [];
       const lowerName = username.toLowerCase();
       const lowerDiscord = `@${discordUsername.toLowerCase()}`;
-      const alreadyInRoster = roster.some(
+      const existingEntry = roster.find(
         p =>
           String(p?.name || "").trim().toLowerCase() === lowerName ||
           String(p?.discord || "").trim().toLowerCase() === lowerDiscord ||
           String(p?.id || "") === String(discordUserId)
       );
-      if (!alreadyInRoster) {
+      if (!existingEntry) {
         roster.push({
           id: String(discordUserId),
           name: username,
@@ -135,6 +135,16 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
           badge: "Verified",
           isLeader: isFounder
         });
+        await env.KACHIX_DATA.put(
+          "clan_data",
+          JSON.stringify({
+            ...existing,
+            updatedAt: new Date().toISOString(),
+            roster
+          })
+        );
+      } else if (discordUsername && existingEntry.discord !== `@${discordUsername}`) {
+        existingEntry.discord = `@${discordUsername}`;
         await env.KACHIX_DATA.put(
           "clan_data",
           JSON.stringify({
