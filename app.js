@@ -220,6 +220,12 @@ function getDuelistAvatarHtml(player) {
 
 // Stylized Leadership Avatar Generator (Founder & Co-Leader Special Grade)
 function getLeaderAvatarHtml(player) {
+  const override = typeof getProfileOverrides === "function"
+    ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+    : null;
+  if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
+    return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
+  }
   const initials = player.name.slice(0, 2).toUpperCase();
   return `
     <div class="avatar-duelist-box leader-avatar-box">
@@ -305,7 +311,7 @@ function renderRoster() {
       : null;
     const displayWeapon = override?.weapon || player.weapon || "Main";
     return `
-    <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" style="animation-delay: ${idx * 65}ms;">
+    <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
       <div class="card-top">
         <div class="avatar-wrapper">
           ${getDuelistAvatarHtml(player)}
@@ -348,8 +354,13 @@ function renderLeadership() {
 
   const leaders = ROSTER_DATA.filter(p => p.isLeader);
 
-  leadershipGrid.innerHTML = leaders.map((player, idx) => `
-    <article class="glass-panel player-card card-cascade" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
+  leadershipGrid.innerHTML = leaders.map((player, idx) => {
+    const override = typeof getProfileOverrides === "function"
+      ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+      : null;
+    const displayWeapon = override?.weapon || player.weapon || "Lead";
+    return `
+    <article class="glass-panel player-card card-cascade" data-player-name="${escapeHtml(player.name)}" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
       <div class="card-top">
         <div class="avatar-wrapper" style="width: 60px; height: 60px; border-color: var(--color-brand-crimson);">
           ${getLeaderAvatarHtml(player)}
@@ -364,7 +375,7 @@ function renderLeadership() {
       <div class="duelist-spec-bar" style="border-left-color: #ef233c;">
         <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
         <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(player.weapon || 'Lead')} | ${escapeHtml(player.badge || 'Executive')}</span>
+        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(displayWeapon)} | ${escapeHtml(player.badge || 'Executive')}</span>
       </div>
 
       <div class="card-bottom">
@@ -377,7 +388,8 @@ function renderLeadership() {
         </a>
       </div>
     </article>
-  `).join("");
+  `;
+  }).join("");
 
   attachCopyListeners();
 }
@@ -1915,6 +1927,21 @@ function setupMemberAuthAndProfiles() {
       openAuthModal();
     }
   });
+
+  const attachCardClickOpen = gridEl => {
+    gridEl?.addEventListener("click", e => {
+      if (e.target.closest("button, a")) return;
+      const card = e.target.closest(".player-card[data-player-name]");
+      if (!card) return;
+      const targetName = card.dataset.playerName;
+      const match = (typeof ROSTER_DATA !== "undefined" ? ROSTER_DATA : []).find(
+        p => p.name.toLowerCase() === String(targetName || "").toLowerCase()
+      );
+      if (match) openProfileModal(match);
+    });
+  };
+  attachCardClickOpen(document.getElementById("rosterGrid"));
+  attachCardClickOpen(document.getElementById("leadershipGrid"));
 
   mobileSignInBtn?.addEventListener("click", () => {
     navSignInBtn?.click();
