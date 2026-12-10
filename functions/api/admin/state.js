@@ -73,7 +73,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Forbidden origin." }, 403);
   }
 
-  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN;
+  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
   if (!tokenSecret) {
     return jsonResponse({ ok: false, error: "Admin auth env vars not configured." }, 503);
   }

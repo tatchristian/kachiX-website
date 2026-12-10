@@ -2754,7 +2754,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const ADMIN_TEST_PIN = "999999";
   const ADMIN_TOTP_SECRET = "KACHIX2FASECRET7";
   let adminSessionVerified = false;
-  let adminSessionToken = "";
+  let adminSessionToken = sessionStorage.getItem("kachix_admin_token") || "";
   let founderManageCode = "";
   let remote2faKeys = null;
   let generated2faCode = "";
@@ -2770,13 +2770,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function syncGovernanceToServer() {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-    if (isLocal || !adminSessionToken) return;
+    const token = adminSessionToken || sessionStorage.getItem("kachix_admin_token") || getAuthSession()?.token || "";
+    if (isLocal) return;
+    if (!token) {
+      if (typeof showToast === "function") showToast("Saved locally only — sign in / unlock Admin Panel to save to server.");
+      return;
+    }
     try {
       const res = await fetch("/api/admin/state", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${adminSessionToken}`
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
           action: "saveRosterGovernance",
@@ -2806,10 +2811,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) return;
       const data = await res.json();
       if (!data?.synced || !data.governance) return;
-      localStorage.setItem(KACHIX_ADMIN_ROLES_KEY, JSON.stringify(data.governance.roleOverrides || {}));
-      saveRevokedMembers(data.governance.revokedMembers || []);
-      saveAutoRosterMembers(data.governance.autoMembers || []);
-      if (Array.isArray(data.governance.pinnedAnnouncements)) {
+      const mergedRoles = { ...getAdminRoleOverrides(), ...(data.governance.roleOverrides || {}) };
+      localStorage.setItem(KACHIX_ADMIN_ROLES_KEY, JSON.stringify(mergedRoles));
+      if (Array.isArray(data.governance.revokedMembers) && data.governance.revokedMembers.length) {
+        saveRevokedMembers(data.governance.revokedMembers);
+      }
+      if (Array.isArray(data.governance.autoMembers) && data.governance.autoMembers.length) {
+        saveAutoRosterMembers(data.governance.autoMembers);
+      }
+      if (Array.isArray(data.governance.pinnedAnnouncements) && data.governance.pinnedAnnouncements.length) {
         savePinnedAnnouncements(data.governance.pinnedAnnouncements);
       }
       applyAdminRoleOverrides();
@@ -3345,6 +3355,9 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
         adminSessionToken = data.token || "";
+        if (adminSessionToken) {
+          try { sessionStorage.setItem("kachix_admin_token", adminSessionToken); } catch {}
+        }
       } catch {
         triggerDeniedFeedback(admin2faSubmitBtn, admin2faError, "Denied: Verification server unreachable.");
         return;
