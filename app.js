@@ -213,6 +213,12 @@ function renderRoster() {
       : player.division;
     const displayBadge = govEntry ? govEntry.qiRank : (player.badge || "Elite");
     const displayWeapon = override?.weapon || player.weapon || "Main";
+    const hasElo = override?.elo !== undefined && override?.elo !== null;
+    const hasRecord = override?.wins !== undefined && override?.wins !== null && override?.losses !== undefined && override?.losses !== null;
+    const totalG = hasRecord ? (Number(override.wins) + Number(override.losses)) : 0;
+    const displayKd = hasElo ? `ELO ${override.elo}` : (hasRecord ? `${override.wins}W-${override.losses}L` : player.kd);
+    const displayWr = totalG > 0 ? `${((Number(override.wins) / totalG) * 100).toFixed(1)}%` : player.winRate;
+    const displayRankTag = override?.inGameRank ? `${override.inGameRank} | ` : "";
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
       <div class="card-top">
@@ -227,9 +233,9 @@ function renderRoster() {
       </div>
 
       <div class="duelist-spec-bar">
-        <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
-        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge">${escapeHtml(displayWeapon)} | ${escapeHtml(displayBadge)}</span>
+        <span class="spec-stat"><span class="spec-label">STAT</span> ${escapeHtml(displayKd)}</span>
+        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(displayWr)}</span>
+        <span class="spec-badge">${escapeHtml(displayRankTag)}${escapeHtml(displayWeapon)} | ${escapeHtml(displayBadge)}</span>
       </div>
 
       <div class="card-bottom">
@@ -1999,6 +2005,16 @@ function setupMemberAuthAndProfiles() {
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
     const vaultRobloxInput = document.getElementById("vaultRobloxUrl");
     if (vaultRobloxInput) vaultRobloxInput.value = overrides.robloxUrl || "";
+    const vaultEloInput = document.getElementById("vaultEloInput");
+    const vaultRankInput = document.getElementById("vaultRankInput");
+    const vaultWinsInput = document.getElementById("vaultWinsInput");
+    const vaultLossesInput = document.getElementById("vaultLossesInput");
+    const vaultShareInput = document.getElementById("vaultShareWebsite");
+    if (vaultEloInput) vaultEloInput.value = overrides.elo ?? "";
+    if (vaultRankInput) vaultRankInput.value = overrides.inGameRank || "";
+    if (vaultWinsInput) vaultWinsInput.value = overrides.wins ?? "";
+    if (vaultLossesInput) vaultLossesInput.value = overrides.losses ?? "";
+    if (vaultShareInput) vaultShareInput.checked = overrides.shareWithWebsite !== false;
     syncPresetSelection(
       vaultBannerPresets,
       "banner",
@@ -2095,6 +2111,11 @@ function setupMemberAuthAndProfiles() {
       triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Roblox link must start with https://www.roblox.com/.");
       return;
     }
+    const rawElo = (document.getElementById("vaultEloInput")?.value || "").trim();
+    const rawWins = (document.getElementById("vaultWinsInput")?.value || "").trim();
+    const rawLosses = (document.getElementById("vaultLossesInput")?.value || "").trim();
+    const rawInGameRank = (document.getElementById("vaultRankInput")?.value || "").trim();
+    const shareWithWebsite = document.getElementById("vaultShareWebsite")?.checked !== false;
 
     const saved = saveProfileOverride(
       session.username,
@@ -2103,7 +2124,12 @@ function setupMemberAuthAndProfiles() {
         avatar: finalAvatar,
         status: finalStatus,
         weapon: finalWeapon,
-        robloxUrl: rawRobloxUrl
+        robloxUrl: rawRobloxUrl,
+        elo: rawElo === "" ? null : Number(rawElo),
+        wins: rawWins === "" ? null : Number(rawWins),
+        losses: rawLosses === "" ? null : Number(rawLosses),
+        inGameRank: rawInGameRank,
+        shareWithWebsite
       },
       msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
     );

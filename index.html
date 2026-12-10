@@ -669,6 +669,33 @@
               <input type="url" id="vaultRobloxUrl" maxlength="160" placeholder="https://www.roblox.com/users/123456/profile" autocomplete="off" spellcheck="false">
             </div>
 
+            <div class="kx-editor-row-2">
+              <div class="kx-editor-group">
+                <label for="vaultEloInput">IN-GAME ELO</label>
+                <input type="number" id="vaultEloInput" min="0" max="10000" placeholder="e.g. 1450">
+              </div>
+              <div class="kx-editor-group">
+                <label for="vaultRankInput">IN-GAME RANK</label>
+                <input type="text" id="vaultRankInput" maxlength="24" placeholder="e.g. S+ / Master" autocomplete="off">
+              </div>
+            </div>
+
+            <div class="kx-editor-row-2">
+              <div class="kx-editor-group">
+                <label for="vaultWinsInput">WINS</label>
+                <input type="number" id="vaultWinsInput" min="0" max="100000" placeholder="e.g. 42">
+              </div>
+              <div class="kx-editor-group">
+                <label for="vaultLossesInput">LOSSES</label>
+                <input type="number" id="vaultLossesInput" min="0" max="100000" placeholder="e.g. 12">
+              </div>
+            </div>
+
+            <div class="kx-editor-group" style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+              <input type="checkbox" id="vaultShareWebsite" checked style="width:auto;accent-color:#ef233c;">
+              <label for="vaultShareWebsite" style="margin:0;cursor:pointer;">SHARE MY PROFILE &amp; STATS ON PUBLIC WEBSITE</label>
+            </div>
+
             <p class="kx-auth-error" id="vaultEditorError" role="alert" hidden></p>
             <p class="kx-vault-saved-msg" id="vaultSavedMsg" hidden>Profile updated.</p>
 

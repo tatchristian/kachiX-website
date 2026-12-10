@@ -57,18 +57,43 @@ function cleanText(val, maxLen) {
   return String(val ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, maxLen);
 }
 
+async function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const enc = new TextEncoder();
+  const hashA = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(a)));
+  const hashB = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(b)));
+  let diff = 0;
+  for (let i = 0; i < hashA.length; i++) diff |= hashA[i] ^ hashB[i];
+  return diff === 0;
+}
+
+function cleanOptionalInt(val, min, max, fallback) {
+  if (val === undefined) return fallback;
+  if (val === null || val === "") return null;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   if (!env.KACHIX_DATA) {
     return jsonResponse({ ok: true, synced: false, profiles: {} });
   }
 
+  const authHeader = request.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const isBotAuth = Boolean(env.SYNC_SECRET && token && (await timingSafeEqual(token, env.SYNC_SECRET)));
+
   try {
     const url = new URL(request.url);
     const singleUser = cleanText(url.searchParams.get("user"), 32).toLowerCase();
     if (singleUser) {
       const profile = await env.KACHIX_DATA.get(`profile:${singleUser}`, "json");
-      return jsonResponse({ ok: true, synced: true, profiles: profile ? { [singleUser]: profile } : {} });
+      if (!profile || (!isBotAuth && profile.shareWithWebsite === false)) {
+        return jsonResponse({ ok: true, synced: true, profiles: {} });
+      }
+      return jsonResponse({ ok: true, synced: true, profiles: { [singleUser]: profile } });
     }
 
     const index = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
@@ -76,7 +101,8 @@ export async function onRequestGet(context) {
     const entries = await Promise.all(
       keys.map(async (k) => {
         const p = await env.KACHIX_DATA.get(`profile:${k}`, "json");
-        return p ? [k, p] : null;
+        if (!p || (!isBotAuth && p.shareWithWebsite === false)) return null;
+        return [k, p];
       })
     );
     const profiles = Object.fromEntries(entries.filter(Boolean));
@@ -89,20 +115,30 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  if (!isAllowedOrigin(request)) {
+  const authHeader = request.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const isBotAuth = Boolean(env.SYNC_SECRET && token && (await timingSafeEqual(token, env.SYNC_SECRET)));
+
+  if (!isBotAuth && !isAllowedOrigin(request)) {
     return jsonResponse({ ok: false, error: "Forbidden origin." }, 403);
   }
 
-  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
-  if (!tokenSecret || !env.KACHIX_DATA) {
+  if (!env.KACHIX_DATA) {
     return jsonResponse({ ok: false, error: "Profile storage not configured." }, 503);
   }
 
-  const authHeader = request.headers.get("Authorization") || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const session = await verifyAdminToken(token, tokenSecret);
-  if (!session) {
-    return jsonResponse({ ok: false, denied: true, error: "Sign in to save your profile." }, 401);
+  let session = null;
+  if (isBotAuth) {
+    session = { sub: "", role: "bot", isFounder: false };
+  } else {
+    const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+    if (!tokenSecret) {
+      return jsonResponse({ ok: false, error: "Profile storage not configured." }, 503);
+    }
+    session = await verifyAdminToken(token, tokenSecret);
+    if (!session) {
+      return jsonResponse({ ok: false, denied: true, error: "Sign in to save your profile." }, 401);
+    }
   }
 
   let body;
@@ -124,7 +160,7 @@ export async function onRequestPost(context) {
 
   const isSameUser = String(session.sub || "").trim().toLowerCase() === key;
   const isAdmin = session.role !== "member";
-  if (!isSameUser && !isAdmin) {
+  if (!isBotAuth && !isSameUser && !isAdmin) {
     return jsonResponse({ ok: false, denied: true, error: "You can only edit your own profile." }, 403);
   }
 
@@ -150,6 +186,16 @@ export async function onRequestPost(context) {
     }
   }
 
+  const shareWithWebsite = body?.shareWithWebsite !== undefined
+    ? Boolean(body.shareWithWebsite)
+    : (existing.shareWithWebsite !== undefined ? Boolean(existing.shareWithWebsite) : true);
+  const elo = cleanOptionalInt(body?.elo, 0, 10000, existing.elo ?? null);
+  const wins = cleanOptionalInt(body?.wins, 0, 100000, existing.wins ?? null);
+  const losses = cleanOptionalInt(body?.losses, 0, 100000, existing.losses ?? null);
+  const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existing.inGameRank || "");
+  const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existing.streak || "");
+  const discordHandle = body?.discordUsername ? `@${cleanText(body.discordUsername, 32).replace(/^@+/, "")}` : (existing.discord || "");
+
   const updated = {
     username,
     banner: banner ?? existing.banner,
@@ -157,6 +203,13 @@ export async function onRequestPost(context) {
     status: body?.status !== undefined ? cleanText(body.status, 120) : existing.status,
     weapon: body?.weapon !== undefined ? cleanText(body.weapon, 40) : existing.weapon,
     robloxUrl,
+    elo,
+    wins,
+    losses,
+    inGameRank,
+    streak,
+    discord: discordHandle || existing.discord,
+    shareWithWebsite,
     updatedAt: new Date().toISOString()
   };
 
@@ -167,27 +220,40 @@ export async function onRequestPost(context) {
     await env.KACHIX_DATA.put("profiles_index", JSON.stringify(index.slice(0, 200)));
   }
 
-  // Ensure anyone who saves a profile is also listed in public clan_data.roster for all visitors
+  // Sync public clan_data.roster based on shareWithWebsite preference
   try {
     const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
-    const roster = Array.isArray(clanData.roster) ? clanData.roster : [];
+    let roster = Array.isArray(clanData.roster) ? clanData.roster : [];
     const existingMember = roster.find(p => String(p?.name || "").trim().toLowerCase() === key);
-    if (!existingMember) {
+    const totalGames = (wins ?? 0) + (losses ?? 0);
+    const computedWr = totalGames > 0 ? `${((wins / totalGames) * 100).toFixed(1)}%` : "-";
+    const computedRecord = (wins !== null && losses !== null) ? `${wins}W-${losses}L` : "-";
+
+    if (!shareWithWebsite) {
+      roster = roster.filter(p => String(p?.name || "").trim().toLowerCase() !== key);
+    } else if (!existingMember) {
       roster.push({
-        id: String(session.discordId || roster.length + 1),
+        id: String(body?.discordId || session.discordId || roster.length + 1),
         name: username,
         role: session.isFounder ? "Founder" : "Verified Member",
         division: "Q-4",
-        discord: `@${username}`,
-        kd: "-",
-        glory: 0,
-        winRate: "-",
+        discord: discordHandle || `@${username}`,
+        kd: elo !== null ? String(elo) : computedRecord,
+        glory: elo ?? 0,
+        winRate: computedWr,
         weapon: updated.weapon || "Void Katana",
-        badge: "Verified",
+        badge: inGameRank || "Verified",
         isLeader: Boolean(session.isFounder)
       });
-    } else if (updated.weapon) {
-      existingMember.weapon = updated.weapon;
+    } else {
+      if (updated.weapon) existingMember.weapon = updated.weapon;
+      if (discordHandle) existingMember.discord = discordHandle;
+      if (elo !== null) {
+        existingMember.elo = elo;
+        existingMember.kd = String(elo);
+      }
+      if (totalGames > 0) existingMember.winRate = computedWr;
+      if (inGameRank) existingMember.inGameRank = inGameRank;
     }
     await env.KACHIX_DATA.put("clan_data", JSON.stringify({
       ...clanData,

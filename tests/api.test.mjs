@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { signAdminToken } from "../functions/api/admin/verify.js";
 import { onRequestPost as statePost } from "../functions/api/admin/state.js";
 import { onRequestPost as syncPost } from "../functions/api/sync.js";
-import { onRequestPost as profilesPost } from "../functions/api/profiles.js";
+import { onRequestGet as profilesGet, onRequestPost as profilesPost } from "../functions/api/profiles.js";
 
 function makeKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -122,4 +122,50 @@ test("profiles.js validates robloxUrl allowlist", async () => {
   const okRes = await profilesPost({ request: okReq, env });
   assert.equal(okRes.status, 200);
   assert.equal(kv._dump("profile:shadows").robloxUrl, "https://www.roblox.com/users/12345/profile");
+});
+
+test("profiles.js supports bot SYNC_SECRET stats and shareWithWebsite privacy toggle", async () => {
+  const kv = makeKv();
+  const env = { SYNC_SECRET: "bot-sync-999", KACHIX_DATA: kv };
+
+  const botReq = new Request("https://kachix.pages.dev/api/profiles", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer bot-sync-999",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      username: "shadows",
+      discordUsername: "fd_shadows",
+      elo: 1450,
+      wins: 42,
+      losses: 12,
+      inGameRank: "S+",
+      shareWithWebsite: true,
+    }),
+  });
+  const botRes = await profilesPost({ request: botReq, env });
+  assert.equal(botRes.status, 200);
+  assert.equal(kv._dump("profile:shadows").elo, 1450);
+  assert.equal(kv._dump("clan_data").roster[0].discord, "@fd_shadows");
+
+  // Toggle shareWithWebsite off -> public GET hides it and removes from clan_data.roster
+  const hideReq = new Request("https://kachix.pages.dev/api/profiles", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer bot-sync-999",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username: "shadows", shareWithWebsite: false }),
+  });
+  const hideRes = await profilesPost({ request: hideReq, env });
+  assert.equal(hideRes.status, 200);
+  assert.equal(kv._dump("clan_data").roster.length, 0);
+
+  const pubGet = await profilesGet({
+    request: new Request("https://kachix.pages.dev/api/profiles?user=shadows"),
+    env,
+  });
+  const pubJson = await pubGet.json();
+  assert.deepEqual(pubJson.profiles, {});
 });
