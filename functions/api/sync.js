@@ -111,6 +111,13 @@ export async function onRequestPost(context) {
       })).filter((p) => p.name.length > 0)
     : null;
 
+  const gloryTracker = Array.isArray(body.gloryTracker)
+    ? body.gloryTracker.slice(0, 150).map((m) => ({
+        name: cleanStr(m?.name, 30),
+        glory: Number.isFinite(Number(m?.glory)) ? Number(m.glory) : 0
+      })).filter((m) => m.name.length > 0)
+    : null;
+
   const announcements = cleanAnnouncementList(body.announcements, "#ANNOUNCEMENTS | DISCORD");
   const subAnnouncements = cleanAnnouncementList(body.subAnnouncements, "#SUB-ANNOUNCEMENTS | DISCORD");
 
@@ -119,6 +126,7 @@ export async function onRequestPost(context) {
     const cleanData = {
       updatedAt: new Date().toISOString(),
       roster: roster !== null ? roster : (Array.isArray(existing.roster) ? existing.roster : []),
+      gloryTracker: gloryTracker !== null ? gloryTracker : (Array.isArray(existing.gloryTracker) ? existing.gloryTracker : []),
       announcements: announcements !== null ? announcements : (Array.isArray(existing.announcements) ? existing.announcements : []),
       subAnnouncements: subAnnouncements !== null ? subAnnouncements : (Array.isArray(existing.subAnnouncements) ? existing.subAnnouncements : [])
     };
@@ -127,6 +135,7 @@ export async function onRequestPost(context) {
     return jsonResponse({
       ok: true,
       count: cleanData.roster.length,
+      gloryCount: cleanData.gloryTracker.length,
       announcementsCount: cleanData.announcements.length,
       subAnnouncementsCount: cleanData.subAnnouncements.length,
       updatedAt: cleanData.updatedAt

@@ -523,6 +523,8 @@ function renderSyncedAnnouncements(containerId, items) {
   `).join("");
 }
 
+let GLORY_TRACKER_DATA = [];
+
 // Hydrate roster & announcements from Cloudflare KV (/api/clan-data) when Discord bot sync is active
 async function loadLiveClanData() {
   try {
@@ -534,6 +536,9 @@ async function loadLiveClanData() {
         ROSTER_DATA = payload.data.roster;
         renderRoster();
         renderLeadership();
+      }
+      if (Array.isArray(payload.data.gloryTracker)) {
+        GLORY_TRACKER_DATA = payload.data.gloryTracker;
       }
       if (payload.data.updatedAt) {
         const updatedEl = document.getElementById("vaultGloryUpdated");
@@ -3102,12 +3107,16 @@ document.addEventListener("DOMContentLoaded", () => {
   let glorySort = "glory";
 
   function renderVaultGloryTracker() {
-    if (!gloryList || typeof ROSTER_DATA === "undefined") return;
+    if (!gloryList) return;
     const query = (glorySearch?.value || "").trim().toLowerCase();
-    const rows = ROSTER_DATA.map(p => {
-      const num = Number(p.glory ?? p.kd);
-      return { ...p, gloryNum: Number.isFinite(num) ? num : 0 };
-    }).filter(p => !query || p.name.toLowerCase().includes(query) || String(p.role || "").toLowerCase().includes(query));
+    if (!GLORY_TRACKER_DATA.length) {
+      gloryList.innerHTML = `<div class="kx-glory-row"><span>No KDB glory snapshot synced yet. Run /scan, /import, or /sync-website in Discord.</span></div>`;
+      return;
+    }
+    const rows = GLORY_TRACKER_DATA.map(p => {
+      const num = Number(p.glory);
+      return { name: String(p.name || ""), gloryNum: Number.isFinite(num) ? num : 0 };
+    }).filter(p => p.name && (!query || p.name.toLowerCase().includes(query)));
 
     if (glorySort === "az") {
       rows.sort((a, b) => a.name.localeCompare(b.name));
@@ -3126,7 +3135,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="kx-glory-rank">#${idx + 1}</span>
           <div>
             <strong>${escapeHtml(p.name)}</strong>
-            <span class="kx-auth-hint" style="display:block;">${escapeHtml(p.role || "Clan Member")}</span>
+            <span class="kx-auth-hint" style="display:block;">KDB Tracked Member</span>
           </div>
         </div>
         <span class="kx-glory-score">${escapeHtml(String(p.gloryNum))} Glory</span>
