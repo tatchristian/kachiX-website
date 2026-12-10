@@ -1834,14 +1834,24 @@ function setupMemberAuthAndProfiles() {
     profileKanjiBox.textContent = session?.kanji || "剣";
     profileBioText.textContent = statusText;
     profileWeaponPill.textContent = `Main Weapon: ${weaponText}`;
-    profileTierPill.textContent = playerObj?.division ? `${playerObj.division.toUpperCase()} TIER` : "S TIER";
+    profileTierPill.textContent = overrides.inGameRank
+      ? overrides.inGameRank.toUpperCase()
+      : (playerObj?.division ? `${playerObj.division.toUpperCase()} TIER` : "S TIER");
     profileLinkedPill.textContent = session?.provider ? `${session.provider.toUpperCase()} LINKED` : "LOCAL SESSION";
 
-    profileWinrateVal.textContent = playerObj?.winRate || "92%";
-    profileEloVal.textContent = playerObj?.elo || "750";
-    profileRecordVal.textContent = playerObj?.record || "18W-2L";
-    profileStreakVal.textContent = playerObj?.streak || "4W";
-    profileBestStreakVal.textContent = playerObj?.bestStreak || "9W";
+    const hasRec = overrides.wins !== undefined && overrides.wins !== null && overrides.losses !== undefined && overrides.losses !== null;
+    const totalMatches = hasRec ? Number(overrides.wins) + Number(overrides.losses) : 0;
+    profileWinrateVal.textContent = totalMatches > 0
+      ? `${((Number(overrides.wins) / totalMatches) * 100).toFixed(1)}%`
+      : (playerObj?.winRate && playerObj.winRate !== "-" ? playerObj.winRate : "—");
+    profileEloVal.textContent = overrides.elo !== undefined && overrides.elo !== null
+      ? String(overrides.elo)
+      : (playerObj?.elo !== undefined ? String(playerObj.elo) : "—");
+    profileRecordVal.textContent = hasRec
+      ? `${overrides.wins}W-${overrides.losses}L`
+      : (playerObj?.record || "—");
+    profileStreakVal.textContent = overrides.streak || playerObj?.streak || "—";
+    profileBestStreakVal.textContent = overrides.inGameRank || playerObj?.bestStreak || "—";
 
     profileOwnerActions.hidden = !isOwner;
     profileEditorForm.hidden = true;
