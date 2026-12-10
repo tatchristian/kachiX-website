@@ -39,6 +39,166 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || "").split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0) {
+      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return out;
+}
+
+async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName = "Member") {
+  const verifiedRoleEnv = env.KACHIX_VERIFIED_ROLE_IDS || env.KACHIX_VERIFIED_ROLE_ID;
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID || !verifiedRoleEnv) {
+    return { ok: false, status: 503, error: "Discord auth env vars not configured." };
+  }
+
+  const memberRes = await fetch(
+    `https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}/members/${discordUserId}`,
+    { headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } }
+  );
+  if (!memberRes.ok) {
+    return { ok: false, status: 403, denied: true, error: "Denied: You are not in the KachiX Discord server." };
+  }
+
+  const member = await memberRes.json();
+  const allowedRoleIds = verifiedRoleEnv.split(",").map(s => s.trim()).filter(Boolean);
+  const memberRoles = Array.isArray(member.roles) ? member.roles : [];
+  const isVerifiedClanMember = allowedRoleIds.some(id => memberRoles.includes(id));
+  if (!isVerifiedClanMember) {
+    return {
+      ok: false,
+      status: 403,
+      denied: true,
+      error: "Denied: Verified Clan Member role required. Joining the server alone does not grant access."
+    };
+  }
+
+  const username = member.nick || member.user?.username || fallbackName;
+  if (env.KACHIX_DATA) {
+    try {
+      const gov = await env.KACHIX_DATA.get("admin_governance", "json");
+      const revoked = Array.isArray(gov?.revokedMembers) ? gov.revokedMembers : [];
+      const isRevoked = revoked.some(n => {
+        const clean = String(n).trim().toLowerCase();
+        return clean === username.toLowerCase() || clean === String(member.user?.username || "").toLowerCase();
+      });
+      if (isRevoked) {
+        return {
+          ok: false,
+          status: 403,
+          denied: true,
+          error: "Denied: This account has been revoked by leadership."
+        };
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+  const token = tokenSecret
+    ? await signAdminToken({ sub: username, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
+    : "";
+
+  return { ok: true, status: 200, username, roles: memberRoles, token };
+}
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const reqUrl = new URL(request.url);
+  const origin = reqUrl.origin;
+  const redirectUri = `${origin}/api/auth/discord`;
+  const denyRedirect = (msg) =>
+    Response.redirect(`${origin}/?discord_denied=${encodeURIComponent(msg)}`, 302);
+
+  if (reqUrl.searchParams.get("action") === "login") {
+    if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) {
+      return denyRedirect("Discord OAuth not configured yet (add DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in Cloudflare).");
+    }
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const state = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    const authUrl = new URL("https://discord.com/oauth2/authorize");
+    authUrl.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+    authUrl.searchParams.set("response_type", "code");
+    authUrl.searchParams.set("redirect_uri", redirectUri);
+    authUrl.searchParams.set("scope", "identify");
+    authUrl.searchParams.set("state", state);
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: authUrl.toString(),
+        "Set-Cookie": `kx_oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/discord; Max-Age=300`
+      }
+    });
+  }
+
+  const code = reqUrl.searchParams.get("code");
+  const state = reqUrl.searchParams.get("state");
+  const oauthError = reqUrl.searchParams.get("error");
+  if (oauthError) return denyRedirect("Discord sign-in was cancelled.");
+  if (!code || !state) return denyRedirect("Missing Discord authorization code.");
+
+  const cookies = parseCookies(request.headers.get("Cookie"));
+  if (!cookies.kx_oauth_state || cookies.kx_oauth_state !== state) {
+    return denyRedirect("Session expired. Please click Continue with Discord again.");
+  }
+
+  if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) {
+    return denyRedirect("Discord OAuth env vars not configured.");
+  }
+
+  const tokenRes = await fetch("https://discord.com/api/v10/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.DISCORD_CLIENT_ID,
+      client_secret: env.DISCORD_CLIENT_SECRET,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri
+    })
+  });
+  if (!tokenRes.ok) return denyRedirect("Discord token exchange failed. Check your OAuth Redirect URI.");
+  const tokenData = await tokenRes.json();
+
+  const userRes = await fetch("https://discord.com/api/v10/users/@me", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` }
+  });
+  if (!userRes.ok) return denyRedirect("Could not read your Discord profile.");
+  const discordUser = await userRes.json();
+
+  const result = await verifyGuildMemberAndIssueToken(env, discordUser.id, discordUser.username);
+  const clearCookie = "kx_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/discord; Max-Age=0";
+  if (!result.ok) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: `${origin}/?discord_denied=${encodeURIComponent(result.error)}`,
+        "Set-Cookie": clearCookie
+      }
+    });
+  }
+
+  const payload = encodeURIComponent(JSON.stringify({
+    username: result.username,
+    role: "Verified Member",
+    token: result.token
+  }));
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `${origin}/#kx_auth=${payload}`,
+      "Set-Cookie": clearCookie
+    }
+  });
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -73,59 +233,15 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Invalid Discord user ID." }, 400);
   }
 
-  const memberRes = await fetch(
-    `https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}/members/${discordUserId}`,
-    { headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } }
-  );
-
-  if (!memberRes.ok) {
-    return jsonResponse({ ok: false, denied: true, error: "Not in KachiX Discord." }, 403);
+  const result = await verifyGuildMemberAndIssueToken(env, discordUserId);
+  if (!result.ok) {
+    return jsonResponse({ ok: false, denied: Boolean(result.denied), error: result.error }, result.status);
   }
-
-  const member = await memberRes.json();
-  const allowedRoleIds = verifiedRoleEnv.split(",").map(s => s.trim()).filter(Boolean);
-  const memberRoles = Array.isArray(member.roles) ? member.roles : [];
-  const isVerifiedClanMember = allowedRoleIds.some(id => memberRoles.includes(id));
-
-  if (!isVerifiedClanMember) {
-    return jsonResponse({
-      ok: false,
-      denied: true,
-      error: "Verified Clan Member role required. Joining the server alone does not grant access."
-    }, 403);
-  }
-
-  const username = member.nick || member.user?.username || "Member";
-
-  if (env.KACHIX_DATA) {
-    try {
-      const gov = await env.KACHIX_DATA.get("admin_governance", "json");
-      const revoked = Array.isArray(gov?.revokedMembers) ? gov.revokedMembers : [];
-      const isRevoked = revoked.some(n => {
-        const clean = String(n).trim().toLowerCase();
-        return clean === username.toLowerCase() || clean === String(member.user?.username || "").toLowerCase();
-      });
-      if (isRevoked) {
-        return jsonResponse({
-          ok: false,
-          denied: true,
-          error: "Denied: This account has been revoked by leadership. Remove their Discord role if needed."
-        }, 403);
-      }
-    } catch {
-      // Non-fatal
-    }
-  }
-
-  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
-  const token = tokenSecret
-    ? await signAdminToken({ sub: username, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
-    : "";
 
   return jsonResponse({
     ok: true,
-    username,
-    roles: memberRoles,
-    token
+    username: result.username,
+    roles: result.roles,
+    token: result.token
   }, 200);
 }

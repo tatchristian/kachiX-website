@@ -1478,7 +1478,7 @@ function setupMemberAuthAndProfiles() {
   const authModal = document.getElementById("authModal");
   const authModalClose = document.getElementById("authModalClose");
   const authForm = document.getElementById("authForm");
-  const authDiscordIdInput = document.getElementById("authDiscordIdInput");
+  const authLocalOnlyWrap = document.getElementById("authLocalOnlyWrap");
   const authUsernameInput = document.getElementById("authUsernameInput");
   const authPinInput = document.getElementById("authPinInput");
   const authErrorMsg = document.getElementById("authErrorMsg");
@@ -1781,11 +1781,42 @@ function setupMemberAuthAndProfiles() {
     }
   });
 
+  const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (isLocalHost) {
+    if (authLocalOnlyWrap) authLocalOnlyWrap.hidden = false;
+    if (authGoogleBtn) authGoogleBtn.hidden = false;
+  }
+
+  // Handle 1-click Discord OAuth2 callback redirect (#kx_auth=... or ?discord_denied=...)
+  (function handleDiscordOAuthReturn() {
+    if (window.location.hash.startsWith("#kx_auth=")) {
+      try {
+        const raw = decodeURIComponent(window.location.hash.slice("#kx_auth=".length));
+        const data = JSON.parse(raw);
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (data?.username) {
+          completeSignIn(data.username, "Discord", data.role || "Verified Member", data.token || "");
+        }
+      } catch {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const deniedMsg = params.get("discord_denied");
+    if (deniedMsg) {
+      params.delete("discord_denied");
+      const cleanUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
+      history.replaceState(null, "", cleanUrl);
+      openAuthModal();
+      triggerDeniedFeedback(authDiscordBtn, authErrorMsg, deniedMsg);
+    }
+  })();
+
   authForm?.addEventListener("submit", e => {
     e.preventDefault();
-    const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-    if (!isLocal) {
-      triggerDeniedFeedback(authSubmitBtn, authErrorMsg, "Denied: Enter your Discord User ID and click Continue with Discord.");
+    if (!isLocalHost) {
+      triggerDeniedFeedback(authDiscordBtn, authErrorMsg, "Denied: Click Continue with Discord to sign in.");
       return;
     }
     const username = (authUsernameInput?.value || "").trim();
@@ -1803,18 +1834,16 @@ function setupMemberAuthAndProfiles() {
   });
 
   authGoogleBtn?.addEventListener("click", () => {
-    const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-    if (!isLocal) {
-      triggerDeniedFeedback(authGoogleBtn, authErrorMsg, "Denied: Use Continue with Discord to verify your clan role.");
+    if (!isLocalHost) {
+      triggerDeniedFeedback(authDiscordBtn, authErrorMsg, "Denied: Use Continue with Discord to verify your clan role.");
       return;
     }
     const name = (authUsernameInput?.value || "").trim() || "Kachi";
     completeSignIn(name, "Google");
   });
 
-  authDiscordBtn?.addEventListener("click", async () => {
-    const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-    if (isLocal) {
+  authDiscordBtn?.addEventListener("click", () => {
+    if (isLocalHost) {
       const name = (authUsernameInput?.value || "").trim() || "Kachi";
       const rosterMatch = (typeof ROSTER_DATA !== "undefined" ? ROSTER_DATA : []).find(
         p => p.name.toLowerCase() === name.toLowerCase()
@@ -1832,37 +1861,7 @@ function setupMemberAuthAndProfiles() {
       return;
     }
 
-    const rawId = (authDiscordIdInput?.value || authUsernameInput?.value || "").trim();
-    if (!/^\d{17,20}$/.test(rawId)) {
-      triggerDeniedFeedback(
-        authDiscordBtn,
-        authErrorMsg,
-        "Enter your 17–20 digit Discord User ID below, then click Continue with Discord."
-      );
-      authDiscordIdInput?.focus();
-      return;
-    }
-
-    try {
-      const res = await fetch("/api/auth/discord", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ discordUserId: rawId })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        triggerDeniedFeedback(
-          authDiscordBtn,
-          authErrorMsg,
-          data.error || "Denied: Verified Clan Member role required."
-        );
-        return;
-      }
-      if (authErrorMsg) authErrorMsg.hidden = true;
-      completeSignIn(data.username, "Discord", "Verified Member", data.token);
-    } catch {
-      triggerDeniedFeedback(authDiscordBtn, authErrorMsg, "Denied: Discord verification server unreachable.");
-    }
+    window.location.href = "/api/auth/discord?action=login";
   });
 
   authGuestBtn?.addEventListener("click", closeAuthModal);
