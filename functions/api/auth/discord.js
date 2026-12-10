@@ -109,6 +109,46 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
   const isFounder = founderIds.includes(String(discordUserId)) || founderRoleIds.some(id => memberRoles.includes(id));
   const assignedRole = isFounder ? "Founder" : "Verified Member";
 
+  if (env.KACHIX_DATA) {
+    try {
+      const existing = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
+      const roster = Array.isArray(existing.roster) ? existing.roster : [];
+      const lowerName = username.toLowerCase();
+      const lowerDiscord = `@${discordUsername.toLowerCase()}`;
+      const alreadyInRoster = roster.some(
+        p =>
+          String(p?.name || "").trim().toLowerCase() === lowerName ||
+          String(p?.discord || "").trim().toLowerCase() === lowerDiscord ||
+          String(p?.id || "") === String(discordUserId)
+      );
+      if (!alreadyInRoster) {
+        roster.push({
+          id: String(discordUserId),
+          name: username,
+          role: assignedRole,
+          division: "Q-4",
+          discord: `@${discordUsername}`,
+          kd: "-",
+          glory: 0,
+          winRate: "-",
+          weapon: "Void Katana",
+          badge: "Verified",
+          isLeader: isFounder
+        });
+        await env.KACHIX_DATA.put(
+          "clan_data",
+          JSON.stringify({
+            ...existing,
+            updatedAt: new Date().toISOString(),
+            roster
+          })
+        );
+      }
+    } catch {
+      // Non-fatal: do not block login if KV write fails
+    }
+  }
+
   const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
   const token = tokenSecret
     ? await signAdminToken({ sub: username, discordId: String(discordUserId), isFounder, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
