@@ -99,12 +99,16 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     }
   }
 
+  const founderIds = String(env.FOUNDER_DISCORD_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+  const isFounder = founderIds.includes(String(discordUserId));
+  const assignedRole = isFounder ? "Founder" : "Verified Member";
+
   const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
   const token = tokenSecret
-    ? await signAdminToken({ sub: username, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
+    ? await signAdminToken({ sub: username, discordId: String(discordUserId), role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
     : "";
 
-  return { ok: true, status: 200, username, roles: memberRoles, token };
+  return { ok: true, status: 200, username, discordId: String(discordUserId), role: assignedRole, roles: memberRoles, token };
 }
 
 export async function onRequestGet(context) {
@@ -187,7 +191,8 @@ export async function onRequestGet(context) {
 
   const payload = encodeURIComponent(JSON.stringify({
     username: result.username,
-    role: "Verified Member",
+    discordId: result.discordId,
+    role: result.role,
     token: result.token
   }));
   return new Response(null, {

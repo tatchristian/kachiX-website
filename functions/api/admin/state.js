@@ -99,7 +99,10 @@ export async function onRequestPost(context) {
 
   const action = String(body?.action || "");
   const subLower = String(session.sub || "").trim().toLowerCase();
-  const isFounder = subLower === "kachi" || subLower === "shadows";
+  const founderIds = String(env.FOUNDER_DISCORD_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+  const isFounder = founderIds.length > 0
+    ? founderIds.includes(String(session.discordId || ""))
+    : (subLower === "kachi" || subLower === "shadows");
 
   if (action === "saveRosterGovernance") {
     const incomingOverrides = body?.roleOverrides && typeof body.roleOverrides === "object" ? body.roleOverrides : {};

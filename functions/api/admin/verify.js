@@ -223,7 +223,8 @@ export async function onRequestPost(context) {
 
   const expiresAt = Date.now() + 2 * 60 * 60 * 1000;
   const sub = String(body?.username || "Leader").trim().slice(0, 48) || "Leader";
-  const token = await signAdminToken({ sub, exp: expiresAt }, env.ADMIN_SESSION_SECRET || env.ADMIN_PIN);
+  const discordId = String(body?.discordId || "").replace(/[^0-9]/g, "").slice(0, 20);
+  const token = await signAdminToken({ sub, discordId, exp: expiresAt }, env.ADMIN_SESSION_SECRET || env.ADMIN_PIN);
 
   return jsonResponse({ ok: true, token, expiresAt }, 200);
 }

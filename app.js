@@ -1638,7 +1638,7 @@ function setupMemberAuthAndProfiles() {
     }, 1800);
   }
 
-  function completeSignIn(username, provider, roleOverride, token) {
+  function completeSignIn(username, provider, roleOverride, token, discordId) {
     const cleanName = username.trim();
     if (typeof isMemberRevoked === "function" && isMemberRevoked(cleanName)) {
       triggerDeniedFeedback(
@@ -1650,6 +1650,7 @@ function setupMemberAuthAndProfiles() {
     }
     const session = {
       username: cleanName,
+      discordId: discordId || "",
       role: roleOverride || "Member",
       kanji: "剣",
       provider: provider || "Local PIN",
@@ -1795,7 +1796,7 @@ function setupMemberAuthAndProfiles() {
         const data = JSON.parse(raw);
         history.replaceState(null, "", window.location.pathname + window.location.search);
         if (data?.username) {
-          completeSignIn(data.username, "Discord", data.role || "Verified Member", data.token || "");
+          completeSignIn(data.username, "Discord", data.role || "Verified Member", data.token || "", data.discordId || "");
         }
       } catch {
         history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -2405,8 +2406,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const session = getAuthSession();
     if (!session && isLocal) return true;
+    const roleStr = String(session?.role || "").toLowerCase();
     const uname = String(session?.username || "").trim().toLowerCase();
-    return uname === "kachi" || uname === "shadows";
+    return roleStr.includes("founder") || uname === "kachi" || uname === "shadows";
   }
 
   async function syncGovernanceToServer() {
@@ -2957,7 +2959,8 @@ document.addEventListener("DOMContentLoaded", () => {
           body: JSON.stringify({
             pin: (adminPinInput?.value || "").trim(),
             totp: enteredCode,
-            username: session?.username || "Leader"
+            username: session?.username || "Leader",
+            discordId: session?.discordId || ""
           })
         });
         const data = await res.json().catch(() => ({}));
