@@ -2600,7 +2600,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!adminModal) return;
 
   const ADMIN_TEST_PIN = "999999";
-  const ADMIN_TOTP_SECRET = "KACHIX2FASECRET7";
   let adminSessionVerified = false;
   let adminSessionToken = sessionStorage.getItem("kachix_admin_token") || "";
   let founderManageCode = "";
@@ -2747,7 +2746,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {
       // fall through
     }
-    return { Kachi: ADMIN_TOTP_SECRET };
+    return {};
   }
 
   function saveAdmin2faRegistry(reg) {
@@ -2819,9 +2818,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     if (isLocal) {
-      const totpOk = await verifyGoogleAuthCode(ADMIN_TOTP_SECRET, enteredCode);
-      if (!/^\d{6}$/.test(enteredCode) || (!totpOk && enteredCode !== ADMIN_TEST_PIN)) {
-        triggerDeniedFeedback(admin2faUnlockSubmitBtn, admin2faManageError, "Denied: Enter Founder 2FA code or local PIN.");
+      if (enteredCode !== ADMIN_TEST_PIN) {
+        triggerDeniedFeedback(admin2faUnlockSubmitBtn, admin2faManageError, "Denied: Enter local test PIN (999999).");
         return;
       }
     } else {

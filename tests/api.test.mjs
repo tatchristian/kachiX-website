@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { signAdminToken } from "../functions/api/admin/verify.js";
+import { onRequestPost as statePost } from "../functions/api/admin/state.js";
+import { onRequestPost as syncPost } from "../functions/api/sync.js";
+import { onRequestPost as profilesPost } from "../functions/api/profiles.js";
+
+function makeKv(initial = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    async get(key, type) {
+      const val = store.get(key);
+      if (val === undefined) return null;
+      return type === "json" ? JSON.parse(JSON.stringify(val)) : val;
+    },
+    async put(key, val) {
+      store.set(key, typeof val === "string" ? JSON.parse(val) : val);
+    },
+    _dump(key) {
+      return store.get(key);
+    },
+  };
+}
+
+test("state.js blocks ordinary member tokens with 403 and allows founder", async () => {
+  const secret = "test-secret-123";
+  const kv = makeKv();
+  const memberToken = await signAdminToken(
+    { sub: "randommember", discordId: "999", isFounder: false, role: "member", exp: Date.now() + 60000 },
+    secret
+  );
+  const founderToken = await signAdminToken(
+    { sub: "shadows", discordId: "111", isFounder: true, role: "member", exp: Date.now() + 60000 },
+    secret
+  );
+  const env = { ADMIN_SESSION_SECRET: secret, KACHIX_DATA: kv };
+
+  const memberReq = new Request("https://kachix.pages.dev/api/admin/state", {
+    method: "POST",
+    headers: {
+      Origin: "https://kachix.pages.dev",
+      Authorization: `Bearer ${memberToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ action: "clearAnnouncements", target: "all" }),
+  });
+  const memberRes = await statePost({ request: memberReq, env });
+  assert.equal(memberRes.status, 403);
+
+  const founderReq = new Request("https://kachix.pages.dev/api/admin/state", {
+    method: "POST",
+    headers: {
+      Origin: "https://kachix.pages.dev",
+      Authorization: `Bearer ${founderToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ action: "clearAnnouncements", target: "all" }),
+  });
+  const founderRes = await statePost({ request: founderReq, env });
+  assert.equal(founderRes.status, 200);
+});
+
+test("sync.js drops announcements older than 48h and saves stats", async () => {
+  const kv = makeKv();
+  const env = { SYNC_SECRET: "sync-123", KACHIX_DATA: kv };
+  const oldTs = new Date(Date.now() - 49 * 3600 * 1000).toISOString();
+  const freshTs = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+
+  const req = new Request("https://kachix.pages.dev/api/sync", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer sync-123",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      announcements: [
+        { id: "old", title: "Expired", body: "Too old", timestamp: oldTs },
+        { id: "new", title: "Fresh", body: "Still active", timestamp: freshTs },
+      ],
+      stats: { networkMembers: 420, verifiedRoster: 61 },
+    }),
+  });
+  const res = await syncPost({ request: req, env });
+  assert.equal(res.status, 200);
+  const saved = kv._dump("clan_data");
+  assert.equal(saved.announcements.length, 1);
+  assert.equal(saved.announcements[0].id, "new");
+  assert.deepEqual(saved.stats, { networkMembers: 420, verifiedRoster: 61 });
+});
+
+test("profiles.js validates robloxUrl allowlist", async () => {
+  const secret = "prof-secret";
+  const kv = makeKv();
+  const token = await signAdminToken(
+    { sub: "shadows", discordId: "111", isFounder: true, role: "member", exp: Date.now() + 60000 },
+    secret
+  );
+  const env = { ADMIN_SESSION_SECRET: secret, KACHIX_DATA: kv };
+
+  const badReq = new Request("https://kachix.pages.dev/api/profiles", {
+    method: "POST",
+    headers: {
+      Origin: "https://kachix.pages.dev",
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username: "shadows", robloxUrl: "https://evil.com/phish" }),
+  });
+  const badRes = await profilesPost({ request: badReq, env });
+  assert.equal(badRes.status, 400);
+
+  const okReq = new Request("https://kachix.pages.dev/api/profiles", {
+    method: "POST",
+    headers: {
+      Origin: "https://kachix.pages.dev",
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username: "shadows", robloxUrl: "https://www.roblox.com/users/12345/profile" }),
+  });
+  const okRes = await profilesPost({ request: okReq, env });
+  assert.equal(okRes.status, 200);
+  assert.equal(kv._dump("profile:shadows").robloxUrl, "https://www.roblox.com/users/12345/profile");
+});
