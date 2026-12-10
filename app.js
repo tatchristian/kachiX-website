@@ -2406,7 +2406,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const admin2faHint = document.getElementById("admin2faHint");
   const admin2faError = document.getElementById("admin2faError");
   const admin2faSubmitBtn = document.getElementById("admin2faSubmitBtn");
-  const adminResend2faBtn = document.getElementById("adminResend2faBtn");
+  const admin2faBackBtn = document.getElementById("admin2faBackBtn");
   const adminUnlockedContent = document.getElementById("adminUnlockedContent");
 
   const adminForm = document.getElementById("adminAssignForm");
@@ -2941,23 +2941,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const enteredPin = (adminPinInput?.value || "").trim();
     if (!/^\d{6}$/.test(enteredPin) || (isLocal && enteredPin !== ADMIN_TEST_PIN)) {
-      triggerDeniedFeedback(adminPinSubmitBtn, adminPinError, "Denied: Invalid Admin PIN (use 999999 for local testing).");
+      triggerDeniedFeedback(adminPinSubmitBtn, adminPinError, "Denied: Enter a valid 6-digit Admin PIN.");
       return;
     }
     if (adminPinError) adminPinError.hidden = true;
     adminPinStepForm.hidden = true;
     admin2faStepForm.hidden = false;
+    if (adminPanelTitle) adminPanelTitle.textContent = "GOOGLE AUTHENTICATOR (STEP 2/2)";
     if (isLocal) {
       issue2faCode();
     } else if (admin2faHint) {
-      admin2faHint.textContent = "Enter Google Authenticator code";
+      admin2faHint.textContent = "Open Google Authenticator on your phone";
     }
     admin2faInput?.focus();
   });
 
-  adminResend2faBtn?.addEventListener("click", () => {
-    issue2faCode();
+  admin2faBackBtn?.addEventListener("click", () => {
     if (admin2faError) admin2faError.hidden = true;
+    if (admin2faStepForm) admin2faStepForm.hidden = true;
+    if (adminPinStepForm) adminPinStepForm.hidden = false;
+    if (adminPanelTitle) adminPanelTitle.textContent = "ADMIN ACCESS GATE";
+    adminPinInput?.focus();
   });
 
   admin2faStepForm?.addEventListener("submit", async e => {

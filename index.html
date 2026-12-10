@@ -1643,32 +1643,32 @@
         <form id="adminPinStepForm" class="kx-admin-form" novalidate>
           <div class="kx-editor-group">
             <div class="kx-auth-label-row">
-              <label for="adminPinInput">STEP 1: ADMIN PIN</label>
-              <span class="kx-auth-hint">Local Test PIN: 999999</span>
+              <label for="adminPinInput">STEP 1 OF 2: ADMIN PIN</label>
             </div>
             <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="Enter 6-digit Admin PIN" required>
           </div>
           <p class="kx-auth-error" id="adminPinError" role="alert" hidden></p>
           <div class="kx-editor-footer">
             <button type="submit" class="btn btn-primary-glow kx-editor-save" id="adminPinSubmitBtn">
-              <span>Verify PIN</span>
+              <span>Continue to 2FA</span>
             </button>
           </div>
         </form>
 
         <form id="admin2faStepForm" class="kx-admin-form" novalidate hidden>
+          <div class="kx-admin-step-badge">✓ Step 1 Passed — PIN Accepted</div>
           <div class="kx-editor-group">
             <div class="kx-auth-label-row">
-              <label for="admin2faInput">STEP 2: 2FA VERIFICATION CODE</label>
-              <span class="kx-auth-hint" id="admin2faHint">Code sent to Discord</span>
+              <label for="admin2faInput">STEP 2 OF 2: GOOGLE AUTHENTICATOR</label>
+              <span class="kx-auth-hint" id="admin2faHint">Open Google Authenticator on your phone</span>
             </div>
-            <input type="text" id="admin2faInput" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="Enter 6-digit verification code" required>
+            <input type="text" id="admin2faInput" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit Google Authenticator code" required>
           </div>
           <p class="kx-auth-error" id="admin2faError" role="alert" hidden></p>
           <div class="kx-editor-footer" style="justify-content:space-between;">
-            <button type="button" class="kx-editor-cancel" id="adminResend2faBtn">Resend Code</button>
+            <button type="button" class="kx-editor-cancel" id="admin2faBackBtn">← Re-enter PIN</button>
             <button type="submit" class="btn btn-primary-glow kx-editor-save" id="admin2faSubmitBtn">
-              <span>Unlock Admin Panel</span>
+              <span>Verify Authenticator Code</span>
             </button>
           </div>
         </form>
