@@ -875,8 +875,30 @@ function sanitizeForDiscord(str, maxLen = 500) {
   return clean;
 }
 
+// Shared Apple-Pill Sliding Indicator
+function positionPillSlider(container, activeSelector = ".is-active") {
+  if (!container) return;
+  const active = container.querySelector(activeSelector);
+  let slider = container.querySelector(":scope > .kx-pill-slider");
+  if (!slider) {
+    slider = document.createElement("span");
+    slider.className = "kx-pill-slider";
+    slider.setAttribute("aria-hidden", "true");
+    container.prepend(slider);
+  }
+  if (!active || active.offsetWidth === 0) {
+    slider.style.opacity = "0";
+    return;
+  }
+  slider.style.opacity = "1";
+  slider.style.width = `${active.offsetWidth}px`;
+  slider.style.height = `${active.offsetHeight}px`;
+  slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+}
+
 // Scrollspy Active Tab Highlighting
 function setupScrollspy() {
+  const navLinksBar = document.querySelector(".nav-links");
   const navLinks = document.querySelectorAll(".nav-link, .mobile-nav-link");
   const sectionIds = ["clan-hub", "about", "roster", "leadership", "tryouts"];
   const sections = sectionIds
@@ -894,6 +916,7 @@ function setupScrollspy() {
         link.classList.remove("active");
       }
     });
+    positionPillSlider(navLinksBar, ".nav-link.active");
   }
 
   function onScroll() {
@@ -906,6 +929,7 @@ function setupScrollspy() {
     // Clear active highlight when at the hero/top
     if (scrollY < 180) {
       navLinks.forEach(link => link.classList.remove("active"));
+      positionPillSlider(navLinksBar, ".nav-link.active");
       return;
     }
 
@@ -2332,6 +2356,7 @@ document.addEventListener("DOMContentLoaded", () => {
       subTabBar.querySelectorAll(".sub-tab-pill").forEach(p => {
         p.classList.toggle("is-active", p.dataset.subtab === targetId);
       });
+      requestAnimationFrame(() => positionPillSlider(subTabBar, ".sub-tab-pill.is-active"));
     }
     subTabIds.forEach(id => {
       const sec = document.getElementById(id);
@@ -2343,6 +2368,7 @@ document.addEventListener("DOMContentLoaded", () => {
     mainNavLinks.forEach(link => {
       link.classList.toggle("active", link.dataset.mainTab === mainId);
     });
+    requestAnimationFrame(() => positionPillSlider(document.querySelector(".nav-links"), ".nav-link.active"));
 
     const homeSec = document.getElementById("home");
     const hubSec = document.getElementById("clan-hub");
@@ -3381,22 +3407,24 @@ document.addEventListener("DOMContentLoaded", () => {
   if (typeof ResizeObserver !== "undefined") {
     const pillObserver = new ResizeObserver(entries => {
       entries.forEach(entry => {
-        const el = entry.target;
-        const active = el.querySelector(".kx-preset-chip.is-active");
-        const slider = el.querySelector(":scope > .kx-pill-slider");
-        if (slider && active && active.offsetWidth > 0) {
-          slider.style.opacity = "1";
-          slider.style.width = `${active.offsetWidth}px`;
-          slider.style.height = `${active.offsetHeight}px`;
-          slider.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
-        }
+        positionPillSlider(entry.target, ".is-active, .active");
       });
     });
-    [subTabs, document.getElementById("vaultBannerPresets"), document.getElementById("vaultAvatarPresets")]
+    [
+      subTabs,
+      document.querySelector(".nav-links"),
+      document.getElementById("subTabBar"),
+      document.getElementById("vaultBannerPresets"),
+      document.getElementById("vaultAvatarPresets")
+    ]
       .filter(Boolean)
       .forEach(el => pillObserver.observe(el));
   }
-  requestAnimationFrame(positionSubTabsPill);
+  requestAnimationFrame(() => {
+    positionSubTabsPill();
+    positionPillSlider(document.querySelector(".nav-links"), ".nav-link.active");
+    positionPillSlider(document.getElementById("subTabBar"), ".sub-tab-pill.is-active");
+  });
 
   glorySearch?.addEventListener("input", renderVaultGloryTracker);
   gloryTab?.addEventListener("click", e => {
