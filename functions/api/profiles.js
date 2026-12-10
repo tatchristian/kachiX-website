@@ -138,12 +138,25 @@ export async function onRequestPost(context) {
   }
 
   const existing = (await env.KACHIX_DATA.get(`profile:${key}`, "json")) || {};
+  const rawRobloxUrl = body?.robloxUrl !== undefined ? cleanText(body.robloxUrl, 160) : undefined;
+  let robloxUrl = existing.robloxUrl || "";
+  if (rawRobloxUrl !== undefined) {
+    if (rawRobloxUrl === "") {
+      robloxUrl = "";
+    } else if (/^https:\/\/(www\.)?roblox\.com\/.+/i.test(rawRobloxUrl)) {
+      robloxUrl = rawRobloxUrl;
+    } else {
+      return jsonResponse({ ok: false, error: "Roblox link must start with https://www.roblox.com/." }, 400);
+    }
+  }
+
   const updated = {
     username,
     banner: banner ?? existing.banner,
     avatar: avatar ?? existing.avatar,
     status: body?.status !== undefined ? cleanText(body.status, 120) : existing.status,
     weapon: body?.weapon !== undefined ? cleanText(body.weapon, 40) : existing.weapon,
+    robloxUrl,
     updatedAt: new Date().toISOString()
   };
 

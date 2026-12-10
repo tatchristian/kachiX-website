@@ -15,153 +15,8 @@ const KACHIX_CONFIG = {
   tryoutEndpoint: "/api/tryout"
 };
 
-// Verified Main Roster Data (Fallback until Discord bot syncs to Cloudflare KV)
-let ROSTER_DATA = [
-  {
-    id: "156089121",
-    name: "Kachi",
-    role: "Leader | QI-Singularity",
-    division: "Q-S",
-    discord: "@KachiSovereign",
-    kd: "4.82",
-    winRate: "96.4%",
-    weapon: "Void Katana",
-    badge: "Q-S | QI-Singularity",
-    isLeader: true
-  },
-  {
-    id: "289410523",
-    name: "Vexen",
-    role: "Co-Leader | QI-Singularity",
-    division: "Q-S",
-    discord: "@VexenNoir",
-    kd: "4.15",
-    winRate: "94.8%",
-    weapon: "Dagger + Crossbow",
-    badge: "Q-S | QI-Singularity",
-    isLeader: true
-  },
-  {
-    id: "412098734",
-    name: "Akari",
-    role: "Officer | QI-Transcendence",
-    division: "Q-T",
-    discord: "@AkariLycoris",
-    kd: "3.90",
-    winRate: "92.1%",
-    weapon: "Dual Katanas",
-    badge: "Q-T | QI-Transcendence",
-    isLeader: false
-  },
-  {
-    id: "539104812",
-    name: "Shinji",
-    role: "Member | QI-Transcendence",
-    division: "Q-T",
-    discord: "@ShinjiZeroKX",
-    kd: "3.75",
-    winRate: "91.5%",
-    weapon: "Crimson Naginata",
-    badge: "Q-T | QI-Transcendence",
-    isLeader: false
-  },
-  {
-    id: "678321904",
-    name: "Ryujin",
-    role: "Member | QI-Enlightenment",
-    division: "Q-1",
-    discord: "@RyujinSlayerKX",
-    kd: "4.20",
-    winRate: "95.0%",
-    weapon: "Oni Odachi",
-    badge: "Q-1 | QI-Enlightenment",
-    isLeader: false
-  },
-  {
-    id: "719283741",
-    name: "Seraph",
-    role: "Member | QI-Enlightenment",
-    division: "Q-1",
-    discord: "@SeraphimKX",
-    kd: "3.64",
-    winRate: "89.8%",
-    weapon: "Tactical Bow",
-    badge: "Q-1 | QI-Enlightenment",
-    isLeader: false
-  },
-  {
-    id: "834920112",
-    name: "Kaito",
-    role: "Member | QI-Mastery",
-    division: "Q-2",
-    discord: "@KaitoVanguard",
-    kd: "3.88",
-    winRate: "93.4%",
-    weapon: "Shadow Blade",
-    badge: "Q-2 | QI-Mastery",
-    isLeader: false
-  },
-  {
-    id: "912049823",
-    name: "Nyxia",
-    role: "Member | QI-Mastery",
-    division: "Q-2",
-    discord: "@NyxiaCrimson",
-    kd: "4.05",
-    winRate: "94.0%",
-    weapon: "Phantom Scythe",
-    badge: "Q-2 | QI-Mastery",
-    isLeader: false
-  },
-  {
-    id: "984312098",
-    name: "Zedric",
-    role: "Member | QI-Fusion",
-    division: "Q-3",
-    discord: "@ZedricClips",
-    kd: "3.55",
-    winRate: "88.9%",
-    weapon: "Rapture Blade",
-    badge: "Q-3 | QI-Fusion",
-    isLeader: false
-  },
-  {
-    id: "102938475",
-    name: "Kuroha",
-    role: "Member | QI-Fusion",
-    division: "Q-3",
-    discord: "@KurohaKX",
-    kd: "3.42",
-    winRate: "87.5%",
-    weapon: "Twin Kusarigama",
-    badge: "Q-3 | QI-Fusion",
-    isLeader: false
-  },
-  {
-    id: "112233445",
-    name: "Renji",
-    role: "Member | QI-Awakening",
-    division: "Q-4",
-    discord: "@RenjiTrial",
-    kd: "3.10",
-    winRate: "84.0%",
-    weapon: "Steel Katana",
-    badge: "Q-4 | QI-Awakening",
-    isLeader: false
-  },
-  {
-    id: "223344556",
-    name: "Sora",
-    role: "Member | QI-Awakening",
-    division: "Q-4",
-    discord: "@SoraAwakened",
-    kd: "2.95",
-    winRate: "82.3%",
-    weapon: "Iron Naginata",
-    badge: "Q-4 | QI-Awakening",
-    isLeader: false
-  }
-];
+// Verified Main Roster Data (Populated from Cloudflare KV /api/clan-data & Discord login)
+let ROSTER_DATA = [];
 
 // App State
 let currentDivision = "all";
@@ -269,6 +124,23 @@ function renderRoster() {
     return matchesDivision && matchesSearch;
   });
 
+  const staffRankOrder = r => {
+    const low = String(r || "").toLowerCase();
+    if (low.startsWith("leader")) return 0;
+    if (low.startsWith("co-leader")) return 1;
+    if (low.startsWith("officer")) return 2;
+    return 3;
+  };
+  const divRankOrder = d => {
+    const order = { "q-s": 0, "q-t": 1, "q-1": 2, "q-2": 3, "q-3": 4, "q-4": 5 };
+    const key = String(d || "").toLowerCase();
+    return key in order ? order[key] : 6;
+  };
+  filtered.sort((a, b) =>
+    staffRankOrder(a.role) - staffRankOrder(b.role) ||
+    divRankOrder(a.division) - divRankOrder(b.division)
+  );
+
   if (filtered.length === 0) {
     // Pass 2 Resolution: Intentional Empty State Card
     rosterGrid.innerHTML = `
@@ -309,7 +181,16 @@ function renderRoster() {
     const override = typeof getProfileOverrides === "function"
       ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
       : null;
+    const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+    const displayDiscord =
+      session && session.username?.toLowerCase() === String(player?.name || "").toLowerCase() && session.discordUsername
+        ? `@${session.discordUsername}`
+        : player.discord;
     const displayWeapon = override?.weapon || player.weapon || "Main";
+    const robloxHref =
+      override?.robloxUrl && /^https:\/\/(www\.)?roblox\.com\/.+/i.test(override.robloxUrl)
+        ? override.robloxUrl
+        : `https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile`;
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
       <div class="card-top">
@@ -330,12 +211,12 @@ function renderRoster() {
       </div>
 
       <div class="card-bottom">
-        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle: ${escapeHtml(player.discord)}">
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(displayDiscord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle: ${escapeHtml(displayDiscord)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
-          <span>${escapeHtml(player.discord)}</span>
+          <span>${escapeHtml(displayDiscord)}</span>
         </button>
 
-        <a href="https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s official Roblox profile">
+        <a href="${escapeHtml(robloxHref)}" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s official Roblox profile">
           <span class="sr-only">View ${escapeHtml(player.name)}'s official Roblox profile</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </a>
@@ -522,17 +403,149 @@ function setupEventListeners() {
   loadLiveClanData();
 }
 
+const KACHIX_PINNED_ANN_KEY = "kachix_pinned_announcements";
+const ANN_TTL_MS = 48 * 60 * 60 * 1000;
+const _kxRawAnnouncements = { announcementsList: [], subAnnouncementsList: [] };
+
+function getPinnedAnnouncements() {
+  try {
+    const raw = localStorage.getItem(KACHIX_PINNED_ANN_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePinnedAnnouncements(list) {
+  try {
+    localStorage.setItem(KACHIX_PINNED_ANN_KEY, JSON.stringify(list || []));
+  } catch {}
+}
+
+function canPinAnnouncements() {
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+  if (!session) return isLocal;
+  const roleStr = String(session.role || "").toLowerCase();
+  const uname = String(session.username || "").trim().toLowerCase();
+  const gov = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides()[uname] : null;
+  const staff = String(gov?.staffRole || "").toLowerCase();
+  return (
+    roleStr.includes("founder") ||
+    staff === "leader" ||
+    staff === "co-leader" ||
+    staff === "officer" ||
+    uname === "kachi" ||
+    uname === "shadows"
+  );
+}
+
+async function togglePinAnnouncement(containerId, annId) {
+  const pinned = getPinnedAnnouncements();
+  const idx = pinned.findIndex(p => String(p?.id || "") === annId);
+  const rawList = _kxRawAnnouncements[containerId] || [];
+  const sourceItem = rawList.find(it => String(it?.id || it?.title || "") === annId);
+
+  if (idx >= 0) {
+    pinned.splice(idx, 1);
+  } else if (sourceItem) {
+    pinned.unshift({ ...sourceItem, id: annId, containerId });
+  }
+  savePinnedAnnouncements(pinned);
+  renderSyncedAnnouncements("announcementsList", _kxRawAnnouncements.announcementsList);
+  renderSyncedAnnouncements("subAnnouncementsList", _kxRawAnnouncements.subAnnouncementsList);
+
+  const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (!isLocal && session?.token) {
+    try {
+      const res = await fetch("/api/admin/state", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.token}`
+        },
+        body: JSON.stringify({
+          action: "pinAnnouncement",
+          id: annId,
+          item: sourceItem ? { ...sourceItem, id: annId, containerId } : null
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.pinnedAnnouncements)) {
+          savePinnedAnnouncements(data.pinnedAnnouncements);
+          renderSyncedAnnouncements("announcementsList", _kxRawAnnouncements.announcementsList);
+          renderSyncedAnnouncements("subAnnouncementsList", _kxRawAnnouncements.subAnnouncementsList);
+        }
+      }
+    } catch {}
+  }
+}
+
 function renderSyncedAnnouncements(containerId, items) {
   const el = document.getElementById(containerId);
-  if (!el || !Array.isArray(items) || !items.length) return;
-  el.innerHTML = items.map(item => `
-    <article class="announcement-card">
-      <span class="announcement-tag">${escapeHtml(item.tag || "#DISCORD")}</span>
+  if (!el || !Array.isArray(items)) return;
+  _kxRawAnnouncements[containerId] = items;
+
+  const nowMs = Date.now();
+  const pinnedList = getPinnedAnnouncements();
+  const pinnedIds = new Set(pinnedList.map(p => String(p?.id || "")));
+  const merged = [...items];
+
+  pinnedList.forEach(p => {
+    if ((p.containerId || "announcementsList") === containerId) {
+      const pid = String(p.id || "");
+      if (pid && !merged.some(it => String(it?.id || it?.title || "") === pid)) {
+        merged.push(p);
+      }
+    }
+  });
+
+  const visible = merged.filter(item => {
+    const id = String(item?.id || item?.title || "");
+    if (pinnedIds.has(id)) return true;
+    const ts = Date.parse(item?.timestamp || "");
+    return !Number.isFinite(ts) || (nowMs - ts) <= ANN_TTL_MS;
+  });
+
+  visible.sort((a, b) => {
+    const aPin = pinnedIds.has(String(a?.id || a?.title || "")) ? 1 : 0;
+    const bPin = pinnedIds.has(String(b?.id || b?.title || "")) ? 1 : 0;
+    return bPin - aPin;
+  });
+
+  if (!visible.length) {
+    el.innerHTML = `<article class="announcement-card"><span class="announcement-tag">#DISCORD</span><h4>No recent announcements</h4><p>Announcements auto-clear after 48 hours unless pinned by an admin.</p></article>`;
+    return;
+  }
+
+  const showPinBtn = canPinAnnouncements();
+  el.innerHTML = visible.map(item => {
+    const id = String(item?.id || item?.title || "");
+    const isPinned = pinnedIds.has(id);
+    return `
+    <article class="announcement-card${isPinned ? " is-pinned" : ""}">
+      <div class="announcement-card-head">
+        <span class="announcement-tag">${escapeHtml(item.tag || "#DISCORD")}</span>
+        ${isPinned ? `<span class="announcement-pin-badge">PINNED</span>` : ""}
+      </div>
       <h4>${escapeHtml(item.title || "Discord Update")}</h4>
       <p>${escapeHtml(item.body || "")}</p>
-      <a href="${escapeHtml(item.url || "https://discord.gg/kachix")}" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
+      <div class="announcement-card-foot">
+        <a href="${escapeHtml(item.url || "https://discord.gg/kachix")}" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
+        ${showPinBtn ? `<button type="button" class="announcement-pin-btn" data-pin-container="${escapeHtml(containerId)}" data-pin-id="${escapeHtml(id)}">${isPinned ? "Unpin" : "Pin"}</button>` : ""}
+      </div>
     </article>
-  `).join("");
+  `;
+  }).join("");
+
+  el.querySelectorAll(".announcement-pin-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      togglePinAnnouncement(btn.dataset.pinContainer, btn.dataset.pinId);
+    });
+  });
 }
 
 let GLORY_TRACKER_DATA = [];
@@ -1871,6 +1884,8 @@ function setupMemberAuthAndProfiles() {
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
     if (vaultStatusInput) vaultStatusInput.value = status;
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
+    const vaultRobloxInput = document.getElementById("vaultRobloxUrl");
+    if (vaultRobloxInput) vaultRobloxInput.value = overrides.robloxUrl || "";
     syncPresetSelection(
       vaultBannerPresets,
       "banner",
@@ -1962,6 +1977,11 @@ function setupMemberAuthAndProfiles() {
     const finalAvatar = rawAvatarUrl || vaultDraftAvatar;
     const finalStatus = (vaultStatusInput?.value || "").trim() || "Verified blade of KachiX.";
     const finalWeapon = (vaultWeaponInput?.value || "").trim() || "Void Katana";
+    const rawRobloxUrl = (document.getElementById("vaultRobloxUrl")?.value || "").trim();
+    if (rawRobloxUrl && !/^https:\/\/(www\.)?roblox\.com\/.+/i.test(rawRobloxUrl)) {
+      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Roblox link must start with https://www.roblox.com/.");
+      return;
+    }
 
     const saved = saveProfileOverride(
       session.username,
@@ -1969,7 +1989,8 @@ function setupMemberAuthAndProfiles() {
         banner: finalBanner,
         avatar: finalAvatar,
         status: finalStatus,
-        weapon: finalWeapon
+        weapon: finalWeapon,
+        robloxUrl: rawRobloxUrl
       },
       msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
     );
@@ -2210,6 +2231,8 @@ function setupMemberAuthAndProfiles() {
     if (vaultPreviewWeapon) vaultPreviewWeapon.textContent = `Main Weapon: ${weapon}`;
     if (vaultStatusInput) vaultStatusInput.value = status;
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
+    const vaultRobloxInput = document.getElementById("vaultRobloxUrl");
+    if (vaultRobloxInput) vaultRobloxInput.value = overrides.robloxUrl || "";
     syncPresetSelection(
       vaultBannerPresets,
       "banner",
@@ -2301,6 +2324,11 @@ function setupMemberAuthAndProfiles() {
     const finalAvatar = rawAvatarUrl || vaultDraftAvatar;
     const finalStatus = (vaultStatusInput?.value || "").trim() || "Verified blade of KachiX.";
     const finalWeapon = (vaultWeaponInput?.value || "").trim() || "Void Katana";
+    const rawRobloxUrl = (document.getElementById("vaultRobloxUrl")?.value || "").trim();
+    if (rawRobloxUrl && !/^https:\/\/(www\.)?roblox\.com\/.+/i.test(rawRobloxUrl)) {
+      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Roblox link must start with https://www.roblox.com/.");
+      return;
+    }
 
     const saved = saveProfileOverride(
       session.username,
@@ -2308,7 +2336,8 @@ function setupMemberAuthAndProfiles() {
         banner: finalBanner,
         avatar: finalAvatar,
         status: finalStatus,
-        weapon: finalWeapon
+        weapon: finalWeapon,
+        robloxUrl: rawRobloxUrl
       },
       msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
     );
@@ -2750,9 +2779,14 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem(KACHIX_ADMIN_ROLES_KEY, JSON.stringify(data.governance.roleOverrides || {}));
       saveRevokedMembers(data.governance.revokedMembers || []);
       saveAutoRosterMembers(data.governance.autoMembers || []);
+      if (Array.isArray(data.governance.pinnedAnnouncements)) {
+        savePinnedAnnouncements(data.governance.pinnedAnnouncements);
+      }
       applyAdminRoleOverrides();
       if (typeof renderRoster === "function") renderRoster();
       if (typeof renderLeadership === "function") renderLeadership();
+      renderSyncedAnnouncements("announcementsList", _kxRawAnnouncements.announcementsList);
+      renderSyncedAnnouncements("subAnnouncementsList", _kxRawAnnouncements.subAnnouncementsList);
       window.dispatchEvent(new CustomEvent("kachix:profiles-hydrated"));
     } catch {
       // Non-fatal

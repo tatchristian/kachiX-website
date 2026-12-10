@@ -47,7 +47,7 @@ function generateBase32Secret(len = 16) {
 export async function onRequestGet(context) {
   const { env } = context;
   if (!env.KACHIX_DATA) {
-    return jsonResponse({ ok: true, synced: false, governance: { roleOverrides: {}, revokedMembers: [], autoMembers: [] } });
+    return jsonResponse({ ok: true, synced: false, governance: { roleOverrides: {}, revokedMembers: [], autoMembers: [], pinnedAnnouncements: [] } });
   }
   try {
     const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
@@ -57,7 +57,8 @@ export async function onRequestGet(context) {
       governance: {
         roleOverrides: gov.roleOverrides && typeof gov.roleOverrides === "object" ? gov.roleOverrides : {},
         revokedMembers: Array.isArray(gov.revokedMembers) ? gov.revokedMembers : [],
-        autoMembers: Array.isArray(gov.autoMembers) ? gov.autoMembers : []
+        autoMembers: Array.isArray(gov.autoMembers) ? gov.autoMembers : [],
+        pinnedAnnouncements: Array.isArray(gov.pinnedAnnouncements) ? gov.pinnedAnnouncements : []
       }
     });
   } catch {
@@ -115,13 +116,51 @@ export async function onRequestPost(context) {
       return jsonResponse({ ok: false, denied: true, error: "Only the Founder can revoke the Founder account." }, 403);
     }
 
+    const existingGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+    const existingPinned = Array.isArray(existingGov.pinnedAnnouncements) ? existingGov.pinnedAnnouncements : [];
+    const incomingPinned = Array.isArray(body?.pinnedAnnouncements) ? body.pinnedAnnouncements : existingPinned;
+
     await env.KACHIX_DATA.put("admin_governance", JSON.stringify({
       roleOverrides: incomingOverrides,
       revokedMembers: incomingRevoked,
       autoMembers: incomingAuto,
+      pinnedAnnouncements: incomingPinned,
       updatedAt: new Date().toISOString()
     }));
     return jsonResponse({ ok: true });
+  }
+
+  if (action === "pinAnnouncement") {
+    const annId = String(body?.id || "").trim().slice(0, 60);
+    if (!annId) {
+      return jsonResponse({ ok: false, error: "Missing announcement id." }, 400);
+    }
+    const existingGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+    const pinned = Array.isArray(existingGov.pinnedAnnouncements) ? existingGov.pinnedAnnouncements : [];
+    const existsIdx = pinned.findIndex(p => String(p?.id || "") === annId);
+    let nowPinned = false;
+    if (existsIdx >= 0) {
+      pinned.splice(existsIdx, 1);
+    } else if (body?.item && typeof body.item === "object") {
+      pinned.unshift({
+        id: annId,
+        containerId: String(body.item.containerId || "announcementsList"),
+        tag: String(body.item.tag || "#PINNED").slice(0, 48),
+        title: String(body.item.title || "Pinned Announcement").slice(0, 100),
+        body: String(body.item.body || "").slice(0, 500),
+        url: /^https:\/\/(discord\.com|discord\.gg)\//i.test(String(body.item.url || ""))
+          ? String(body.item.url)
+          : "https://discord.gg/kachix",
+        timestamp: String(body.item.timestamp || new Date().toISOString()).slice(0, 40)
+      });
+      nowPinned = true;
+    }
+    await env.KACHIX_DATA.put("admin_governance", JSON.stringify({
+      ...existingGov,
+      pinnedAnnouncements: pinned.slice(0, 20),
+      updatedAt: new Date().toISOString()
+    }));
+    return jsonResponse({ ok: true, pinned: nowPinned, pinnedAnnouncements: pinned.slice(0, 20) });
   }
 
   if (action === "manage2fa") {

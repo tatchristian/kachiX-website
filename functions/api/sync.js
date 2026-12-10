@@ -33,22 +33,30 @@ function cleanStr(val, maxLen = 80) {
   return String(val ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, maxLen);
 }
 
+const ANN_TTL_MS = 48 * 60 * 60 * 1000;
+
 function cleanAnnouncementList(items, defaultTag) {
   if (!Array.isArray(items)) return null;
+  const nowMs = Date.now();
   return items.slice(0, 20).map((item, idx) => {
     const rawUrl = cleanStr(item?.url, 200);
     const safeUrl = /^https:\/\/(discord\.com|discord\.gg)\//i.test(rawUrl)
       ? rawUrl
       : "https://discord.gg/kachix";
+    const ts = cleanStr(item?.timestamp, 40) || new Date(nowMs).toISOString();
     return {
       id: cleanStr(item?.id, 30) || String(idx + 1),
       tag: cleanStr(item?.tag, 48) || defaultTag,
       title: cleanStr(item?.title, 100) || "Discord Update",
       body: cleanStr(item?.body, 500),
       url: safeUrl,
-      timestamp: cleanStr(item?.timestamp, 40)
+      timestamp: ts
     };
-  }).filter((item) => item.body.length > 0 || item.title.length > 0);
+  }).filter((item) => {
+    if (item.body.length === 0 && item.title.length === 0) return false;
+    const parsed = Date.parse(item.timestamp);
+    return !Number.isFinite(parsed) || (nowMs - parsed) <= ANN_TTL_MS;
+  });
 }
 
 export async function onRequestPost(context) {
