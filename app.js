@@ -105,6 +105,22 @@ function getLeaderAvatarHtml(player) {
   `;
 }
 
+function renderRobloxProfileButton(player, override) {
+  const rawUrl = String(override?.robloxUrl || player?.robloxUrl || "").trim();
+  const hasUrl = /^https:\/\/(www\.)?roblox\.com\/.+/i.test(rawUrl);
+  if (hasUrl) {
+    return `
+      <a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer" class="profile-link profile-link-pill" aria-label="See ${escapeHtml(player.name)}'s Roblox profile">
+        <span>See Roblox Profile</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+      </a>`;
+  }
+  return `
+    <button type="button" class="profile-link profile-link-pill is-disabled" data-roblox-unavailable="${escapeHtml(player.name)}" aria-label="${escapeHtml(player.name)} has not shared their Roblox profile">
+      <span>See Roblox Profile</span>
+    </button>`;
+}
+
 // Render Roster with Dynamic Filtering & Empty State (Pass 1 & Pass 2 Resolution)
 function renderRoster() {
   const rosterGrid = document.getElementById("rosterGrid");
@@ -197,10 +213,6 @@ function renderRoster() {
       : player.division;
     const displayBadge = govEntry ? govEntry.qiRank : (player.badge || "Elite");
     const displayWeapon = override?.weapon || player.weapon || "Main";
-    const robloxHref =
-      override?.robloxUrl && /^https:\/\/(www\.)?roblox\.com\/.+/i.test(override.robloxUrl)
-        ? override.robloxUrl
-        : `https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile`;
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
       <div class="card-top">
@@ -226,10 +238,7 @@ function renderRoster() {
           <span>${escapeHtml(displayDiscord)}</span>
         </button>
 
-        <a href="${escapeHtml(robloxHref)}" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s official Roblox profile">
-          <span class="sr-only">View ${escapeHtml(player.name)}'s official Roblox profile</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-        </a>
+        ${renderRobloxProfileButton(player, override)}
       </div>
     </article>
   `;
@@ -273,10 +282,7 @@ function renderLeadership() {
         <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle">
           <span>${escapeHtml(player.discord)}</span>
         </button>
-        <a href="https://www.roblox.com/users/${encodeURIComponent(player.id)}/profile" target="_blank" rel="noopener noreferrer" class="profile-link" aria-label="View ${escapeHtml(player.name)}'s Roblox profile">
-          <span class="sr-only">View ${escapeHtml(player.name)}'s Roblox profile</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-        </a>
+        ${renderRobloxProfileButton(player, override)}
       </div>
     </article>
   `;
@@ -287,6 +293,20 @@ function renderLeadership() {
 
 // Copy to Clipboard Feedback (Pass 6 A11y Requirement)
 function attachCopyListeners() {
+  document.querySelectorAll("[data-roblox-unavailable]").forEach(btn => {
+    if (btn.dataset.robloxBound) return;
+    btn.dataset.robloxBound = "1";
+    btn.addEventListener("click", () => {
+      btn.classList.remove("kx-shake");
+      void btn.offsetWidth;
+      btn.classList.add("kx-shake");
+      const name = btn.dataset.robloxUnavailable || "This member";
+      if (typeof showToast === "function") {
+        showToast(`${name} has not allowed their Roblox profile to be shared.`);
+      }
+    });
+  });
+
   document.querySelectorAll(".copy-discord-btn").forEach(btn => {
     btn.addEventListener("click", async () => {
       const handle = btn.getAttribute("data-discord");

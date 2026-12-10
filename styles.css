@@ -5693,6 +5693,43 @@ body.wallpaper-mode .corner-music-player {
   gap: 16px;
 }
 
+.profile-link.profile-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 7px 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.profile-link.is-disabled {
+  opacity: 0.45;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+  cursor: not-allowed;
+}
+
+.profile-link.is-disabled:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+@keyframes kxShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.kx-shake {
+  animation: kxShake 0.36s ease;
+}
+
 .announcement-col-head {
   display: flex;
   align-items: center;
