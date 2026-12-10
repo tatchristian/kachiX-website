@@ -176,6 +176,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Stylized Roblox Duelist Avatar Generator (Pass 6 Spec: Distinct per player, zero repetitive logos)
 function getDuelistAvatarHtml(player) {
+  const override = typeof getProfileOverrides === "function"
+    ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+    : null;
+  if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
+    return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
+  }
   const initials = player.name.slice(0, 2).toUpperCase();
   
   // Tactical visor and accent colors customized per Dueling Grounds squad
@@ -293,7 +299,12 @@ function renderRoster() {
     return;
   }
 
-  rosterGrid.innerHTML = filtered.map((player, idx) => `
+  rosterGrid.innerHTML = filtered.map((player, idx) => {
+    const override = typeof getProfileOverrides === "function"
+      ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+      : null;
+    const displayWeapon = override?.weapon || player.weapon || "Main";
+    return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" style="animation-delay: ${idx * 65}ms;">
       <div class="card-top">
         <div class="avatar-wrapper">
@@ -309,7 +320,7 @@ function renderRoster() {
       <div class="duelist-spec-bar">
         <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
         <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge">${escapeHtml(player.weapon || 'Main')} | ${escapeHtml(player.badge || 'Elite')}</span>
+        <span class="spec-badge">${escapeHtml(displayWeapon)} | ${escapeHtml(player.badge || 'Elite')}</span>
       </div>
 
       <div class="card-bottom">
@@ -324,7 +335,8 @@ function renderRoster() {
         </a>
       </div>
     </article>
-  `).join("");
+  `;
+  }).join("");
 
   attachCopyListeners();
 }
@@ -1196,6 +1208,8 @@ function saveProfileOverride(username, data) {
     const key = String(username || "").toLowerCase();
     all[key] = { ...(all[key] || {}), ...data };
     localStorage.setItem(KACHIX_PROFILE_OVERRIDES_KEY, JSON.stringify(all));
+    if (typeof renderRoster === "function") renderRoster();
+    if (typeof renderLeadership === "function") renderLeadership();
 
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const session = getAuthSession();
