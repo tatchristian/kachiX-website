@@ -535,7 +535,10 @@
       </div>
       <div class="announcements-split">
         <div>
-          <h3 class="announcement-col-title is-primary">ANNOUNCEMENTS</h3>
+          <div class="announcement-col-head">
+            <h3 class="announcement-col-title is-primary">ANNOUNCEMENTS</h3>
+            <button type="button" class="announcement-pin-btn" id="clearAnnouncementsBtn" hidden>Clear</button>
+          </div>
           <div id="announcementsList">
             <article class="announcement-card">
               <span class="announcement-tag">#ANNOUNCEMENTS | DISCORD</span>
@@ -546,7 +549,10 @@
           </div>
         </div>
         <div>
-          <h3 class="announcement-col-title">SUB-ANNOUNCEMENTS</h3>
+          <div class="announcement-col-head">
+            <h3 class="announcement-col-title">SUB-ANNOUNCEMENTS</h3>
+            <button type="button" class="announcement-pin-btn" id="clearSubAnnouncementsBtn" hidden>Clear</button>
+          </div>
           <div id="subAnnouncementsList">
             <article class="announcement-card">
               <span class="announcement-tag">#SUB-ANNOUNCEMENTS | SCHEDULE</span>

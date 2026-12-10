@@ -163,6 +163,31 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: true, pinned: nowPinned, pinnedAnnouncements: pinned.slice(0, 20) });
   }
 
+  if (action === "clearAnnouncements") {
+    const target = String(body?.target || "all");
+    const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
+    if (target === "announcementsList" || target === "all") {
+      clanData.announcements = [];
+    }
+    if (target === "subAnnouncementsList" || target === "all") {
+      clanData.subAnnouncements = [];
+    }
+    clanData.updatedAt = new Date().toISOString();
+    await env.KACHIX_DATA.put("clan_data", JSON.stringify(clanData));
+
+    const existingGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+    const pinned = Array.isArray(existingGov.pinnedAnnouncements) ? existingGov.pinnedAnnouncements : [];
+    const remainingPinned = target === "all"
+      ? []
+      : pinned.filter(p => (p?.containerId || "announcementsList") !== target);
+    await env.KACHIX_DATA.put("admin_governance", JSON.stringify({
+      ...existingGov,
+      pinnedAnnouncements: remainingPinned,
+      updatedAt: new Date().toISOString()
+    }));
+    return jsonResponse({ ok: true, pinnedAnnouncements: remainingPinned });
+  }
+
   if (action === "manage2fa") {
     if (!isFounder) {
       return jsonResponse({ ok: false, denied: true, error: "Founder-only: Only Kachi can manage 2FA keys." }, 403);

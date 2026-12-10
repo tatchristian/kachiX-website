@@ -5693,11 +5693,19 @@ body.wallpaper-mode .corner-music-player {
   gap: 16px;
 }
 
+.announcement-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
 .announcement-col-title {
   font-size: 0.82rem;
   letter-spacing: 0.14em;
   color: rgba(255, 255, 255, 0.68);
-  margin: 0 0 14px;
+  margin: 0;
 }
 
 .announcement-card {

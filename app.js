@@ -532,6 +532,10 @@ function renderSyncedAnnouncements(containerId, items) {
   }
 
   const showPinBtn = canPinAnnouncements();
+  const clearMainBtn = document.getElementById("clearAnnouncementsBtn");
+  const clearSubBtn = document.getElementById("clearSubAnnouncementsBtn");
+  if (clearMainBtn) clearMainBtn.hidden = !showPinBtn;
+  if (clearSubBtn) clearSubBtn.hidden = !showPinBtn;
   el.innerHTML = visible.map(item => {
     const id = String(item?.id || item?.title || "");
     const isPinned = pinnedIds.has(id);
@@ -557,6 +561,42 @@ function renderSyncedAnnouncements(containerId, items) {
     });
   });
 }
+
+async function clearAnnouncementsColumn(containerId) {
+  _kxRawAnnouncements[containerId] = [];
+  const remaining = getPinnedAnnouncements().filter(p => (p?.containerId || "announcementsList") !== containerId);
+  savePinnedAnnouncements(remaining);
+  renderSyncedAnnouncements(containerId, []);
+
+  const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+  const token = sessionStorage.getItem("kachix_admin_token") || session?.token || "";
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (!isLocal && token) {
+    try {
+      const res = await fetch("/api/admin/state", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ action: "clearAnnouncements", target: containerId })
+      });
+      if (!res.ok && typeof showToast === "function") {
+        showToast(`Failed to clear announcements (HTTP ${res.status}).`);
+      }
+    } catch {}
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("clearAnnouncementsBtn")?.addEventListener("click", () => clearAnnouncementsColumn("announcementsList"));
+  document.getElementById("clearSubAnnouncementsBtn")?.addEventListener("click", () => clearAnnouncementsColumn("subAnnouncementsList"));
+  const show = canPinAnnouncements();
+  const b1 = document.getElementById("clearAnnouncementsBtn");
+  const b2 = document.getElementById("clearSubAnnouncementsBtn");
+  if (b1) b1.hidden = !show;
+  if (b2) b2.hidden = !show;
+});
 
 let GLORY_TRACKER_DATA = [];
 
