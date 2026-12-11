@@ -105,6 +105,12 @@ function getLeaderAvatarHtml(player) {
   `;
 }
 
+function renderCardBannerHtml(player, override) {
+  const raw = String(override?.banner || "").trim();
+  if (!raw || !/^(assets\/|https:\/\/|data:image\/)/i.test(raw)) return "";
+  return `<div class="player-card-banner"><img src="${escapeHtml(raw)}" alt="${escapeHtml(player.name)} banner" loading="lazy"></div>`;
+}
+
 function renderRobloxProfileButton(player, override) {
   const rawUrl = String(override?.robloxUrl || player?.robloxUrl || "").trim();
   const hasUrl = /^https:\/\/(www\.)?roblox\.com\/.+/i.test(rawUrl);
@@ -221,6 +227,7 @@ function renderRoster() {
     const displayRankTag = override?.inGameRank ? `${override.inGameRank} | ` : "";
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
+      ${renderCardBannerHtml(player, override)}
       <div class="card-top">
         <div class="avatar-wrapper">
           ${getDuelistAvatarHtml(player)}
@@ -267,6 +274,7 @@ function renderLeadership() {
     const displayWeapon = override?.weapon || player.weapon || "Lead";
     return `
     <article class="glass-panel player-card card-cascade" data-player-name="${escapeHtml(player.name)}" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
+      ${renderCardBannerHtml(player, override)}
       <div class="card-top">
         <div class="avatar-wrapper" style="width: 60px; height: 60px; border-color: var(--color-brand-crimson);">
           ${getLeaderAvatarHtml(player)}
