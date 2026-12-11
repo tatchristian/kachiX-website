@@ -5,6 +5,7 @@ import { signAdminToken } from "../functions/api/admin/verify.js";
 import { onRequestPost as statePost } from "../functions/api/admin/state.js";
 import { onRequestPost as syncPost } from "../functions/api/sync.js";
 import { onRequestGet as profilesGet, onRequestPost as profilesPost } from "../functions/api/profiles.js";
+import * as discordAuth from "../functions/api/auth/discord.js";
 
 function makeKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -180,4 +181,8 @@ test("profiles.js supports bot SYNC_SECRET stats and shareWithWebsite privacy to
   });
   const noAccRes = await profilesPost({ request: noAccReq, env });
   assert.equal(noAccRes.status, 404);
+});
+
+test("discord.js does not expose unauthenticated onRequestPost token minting", () => {
+  assert.equal(discordAuth.onRequestPost, undefined);
 });

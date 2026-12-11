@@ -1897,7 +1897,7 @@ function setupMemberAuthAndProfiles() {
     }, 1800);
   }
 
-  function completeSignIn(username, provider, roleOverride, token, discordId) {
+  function completeSignIn(username, provider, roleOverride, token, discordId, discordUsername) {
     const cleanName = username.trim();
     if (typeof isMemberRevoked === "function" && isMemberRevoked(cleanName)) {
       triggerDeniedFeedback(
@@ -1909,6 +1909,7 @@ function setupMemberAuthAndProfiles() {
     }
     const session = {
       username: cleanName,
+      discordUsername: discordUsername || "",
       discordId: discordId || "",
       role: roleOverride || "Member",
       kanji: "剣",
@@ -2169,7 +2170,14 @@ function setupMemberAuthAndProfiles() {
         const data = JSON.parse(raw);
         history.replaceState(null, "", window.location.pathname + window.location.search);
         if (data?.username) {
-          completeSignIn(data.username, "Discord", data.role || "Verified Member", data.token || "", data.discordId || "");
+          completeSignIn(
+            data.username,
+            "Discord",
+            data.role || "Verified Member",
+            data.token || "",
+            data.discordId || "",
+            data.discordUsername || ""
+          );
         }
       } catch {
         history.replaceState(null, "", window.location.pathname + window.location.search);
