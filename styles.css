@@ -5693,13 +5693,29 @@ body.wallpaper-mode .corner-music-player {
   gap: 16px;
 }
 
-.player-card-banner {
+.player-card {
   position: relative;
-  height: 68px;
-  margin: -22px -22px 14px -22px;
+  overflow: hidden;
+}
+
+.player-card > :not(.player-card-banner) {
+  position: relative;
+  z-index: 1;
+}
+
+.player-card-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 155px;
+  margin: 0;
   overflow: hidden;
   border-radius: 12px 12px 0 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
 }
 
 .player-card-banner img {
@@ -5713,7 +5729,7 @@ body.wallpaper-mode .corner-music-player {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(12, 12, 18, 0.85));
+  background: linear-gradient(to bottom, rgba(8, 8, 12, 0.1) 0%, rgba(12, 12, 18, 0.88) 100%);
 }
 
 .player-card .card-bottom {
