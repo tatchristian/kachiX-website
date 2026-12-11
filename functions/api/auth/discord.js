@@ -115,12 +115,11 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
       const roster = Array.isArray(existing.roster) ? existing.roster : [];
       const lowerName = username.toLowerCase();
       const lowerDiscord = `@${discordUsername.toLowerCase()}`;
-      const existingEntry = roster.find(
-        p =>
-          String(p?.name || "").trim().toLowerCase() === lowerName ||
-          String(p?.discord || "").trim().toLowerCase() === lowerDiscord ||
-          String(p?.id || "") === String(discordUserId)
-      );
+      const matchesMember = (p) =>
+        String(p?.id || "") === String(discordUserId) ||
+        String(p?.name || "").trim().toLowerCase() === lowerName ||
+        String(p?.discord || "").trim().toLowerCase() === lowerDiscord;
+      const existingEntry = roster.find(matchesMember);
       if (!existingEntry) {
         roster.push({
           id: String(discordUserId),
@@ -143,14 +142,21 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
             roster
           })
         );
-      } else if (discordUsername && existingEntry.discord !== `@${discordUsername}`) {
-        existingEntry.discord = `@${discordUsername}`;
+      } else if (
+        existingEntry.name !== username ||
+        (discordUsername && existingEntry.discord !== `@${discordUsername}`) ||
+        roster.filter(matchesMember).length > 1
+      ) {
+        existingEntry.id = String(discordUserId);
+        existingEntry.name = username;
+        if (discordUsername) existingEntry.discord = `@${discordUsername}`;
+        const dedupedRoster = roster.filter(p => p === existingEntry || !matchesMember(p));
         await env.KACHIX_DATA.put(
           "clan_data",
           JSON.stringify({
             ...existing,
             updatedAt: new Date().toISOString(),
-            roster
+            roster: dedupedRoster
           })
         );
       }

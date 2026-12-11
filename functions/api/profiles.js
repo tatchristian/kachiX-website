@@ -227,10 +227,12 @@ export async function onRequestPost(context) {
   const losses = cleanOptionalInt(body?.losses, 0, 100000, existingObj.losses ?? null);
   const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existingObj.inGameRank || "");
   const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existingObj.streak || "");
+  const discordId = cleanText(body?.discordId || session.discordId || existingObj.discordId, 24);
   const discordHandle = body?.discordUsername ? `@${cleanText(body.discordUsername, 32).replace(/^@+/, "")}` : (existingObj.discord || "");
 
   const updated = {
     username,
+    discordId,
     banner: banner ?? existingObj.banner,
     avatar: avatar ?? existingObj.avatar,
     status: body?.status !== undefined ? cleanText(body.status, 120) : existingObj.status,
@@ -253,20 +255,24 @@ export async function onRequestPost(context) {
     await env.KACHIX_DATA.put("profiles_index", JSON.stringify(index.slice(0, 200)));
   }
 
-  // Sync public clan_data.roster based on shareWithWebsite preference
+  // Sync public clan_data.roster based on shareWithWebsite preference (deduped by discordId/@discord)
   try {
     const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
     let roster = Array.isArray(clanData.roster) ? clanData.roster : [];
-    const existingMember = roster.find(p => String(p?.name || "").trim().toLowerCase() === key);
+    const matchesUser = (p) =>
+      (discordId && String(p?.id || "") === discordId) ||
+      String(p?.name || "").trim().toLowerCase() === key ||
+      (discordHandle && String(p?.discord || "").trim().toLowerCase() === discordHandle.toLowerCase());
+    const existingMember = roster.find(matchesUser);
     const totalGames = (wins ?? 0) + (losses ?? 0);
     const computedWr = totalGames > 0 ? `${((wins / totalGames) * 100).toFixed(1)}%` : "-";
     const computedRecord = (wins !== null && losses !== null) ? `${wins}W-${losses}L` : "-";
 
     if (!shareWithWebsite) {
-      roster = roster.filter(p => String(p?.name || "").trim().toLowerCase() !== key);
+      roster = roster.filter(p => !matchesUser(p));
     } else if (!existingMember) {
       roster.push({
-        id: String(body?.discordId || session.discordId || roster.length + 1),
+        id: String(discordId || roster.length + 1),
         name: username,
         role: session.isFounder ? "Founder" : "Verified Member",
         division: "Q-4",
@@ -279,6 +285,8 @@ export async function onRequestPost(context) {
         isLeader: Boolean(session.isFounder)
       });
     } else {
+      existingMember.name = username;
+      if (discordId) existingMember.id = discordId;
       if (updated.weapon) existingMember.weapon = updated.weapon;
       if (discordHandle) existingMember.discord = discordHandle;
       if (elo !== null) {
@@ -287,6 +295,8 @@ export async function onRequestPost(context) {
       }
       if (totalGames > 0) existingMember.winRate = computedWr;
       if (inGameRank) existingMember.inGameRank = inGameRank;
+      // Drop any duplicate rows for the same discordId/@discord
+      roster = roster.filter(p => p === existingMember || !matchesUser(p));
     }
     await env.KACHIX_DATA.put("clan_data", JSON.stringify({
       ...clanData,

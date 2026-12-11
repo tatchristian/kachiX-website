@@ -1413,14 +1413,20 @@ async function hydrateProfilesFromServer() {
       Object.values(merged).forEach(prof => {
         const pname = String(prof?.username || "").trim();
         if (!pname) return;
-        const exists = ROSTER_DATA.some(p => String(p?.name || "").toLowerCase() === pname.toLowerCase());
+        const pDiscord = String(prof?.discord || "").trim().toLowerCase();
+        const pId = String(prof?.discordId || "").trim();
+        const exists = ROSTER_DATA.some(p =>
+          String(p?.name || "").toLowerCase() === pname.toLowerCase() ||
+          (pId && String(p?.id || "") === pId) ||
+          (pDiscord && String(p?.discord || "").toLowerCase() === pDiscord)
+        );
         if (!exists) {
           ROSTER_DATA.push({
-            id: String(ROSTER_DATA.length + 1),
+            id: pId || String(ROSTER_DATA.length + 1),
             name: pname,
             role: "Verified Member",
             division: "Q-4",
-            discord: `@${pname}`,
+            discord: prof.discord || `@${pname}`,
             kd: "-",
             winRate: "-",
             weapon: prof.weapon || "Void Katana",
@@ -2662,7 +2668,31 @@ function applyAdminRoleOverrides() {
     }
   });
 
-  const active = merged.filter(p => !revokedSet.has(p.name.toLowerCase()));
+  const seenKeys = new Map();
+  const deduped = [];
+  merged.filter(p => !revokedSet.has(p.name.toLowerCase())).forEach(p => {
+    const idKey = /^\d{15,20}$/.test(String(p?.id || "")) ? `id:${p.id}` : "";
+    const discKey = String(p?.discord || "").trim().toLowerCase();
+    const nameKey = String(p?.name || "").trim().toLowerCase();
+    const matchKey = (idKey && seenKeys.has(idKey) ? idKey : "") ||
+      (discKey && seenKeys.has(`d:${discKey}`) ? `d:${discKey}` : "") ||
+      (nameKey && seenKeys.has(`n:${nameKey}`) ? `n:${nameKey}` : "");
+    if (matchKey) {
+      const prev = seenKeys.get(matchKey);
+      const prevScore = (prev.elo != null ? 2 : 0) + (prev.isLeader ? 2 : 0);
+      const currScore = (p.elo != null ? 2 : 0) + (p.isLeader ? 2 : 0);
+      if (currScore > prevScore) {
+        Object.assign(prev, p);
+      }
+      return;
+    }
+    if (idKey) seenKeys.set(idKey, p);
+    if (discKey) seenKeys.set(`d:${discKey}`, p);
+    if (nameKey) seenKeys.set(`n:${nameKey}`, p);
+    deduped.push(p);
+  });
+
+  const active = deduped;
   active.forEach(player => {
     const entry = overrides[player.name.toLowerCase()];
     if (entry) {
