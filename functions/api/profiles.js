@@ -241,7 +241,7 @@ export async function onRequestPost(context) {
     losses,
     inGameRank,
     streak,
-    discord: discordHandle || existing.discord,
+    discord: discordHandle || existingObj.discord,
     shareWithWebsite,
     updatedAt: new Date().toISOString()
   };
