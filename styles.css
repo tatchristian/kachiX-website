@@ -5708,14 +5708,15 @@ body.wallpaper-mode .corner-music-player {
   top: 0;
   left: 0;
   right: 0;
-  height: 155px;
+  height: 185px;
   margin: 0;
+  border: none;
   overflow: hidden;
   border-radius: 12px 12px 0 0;
   pointer-events: none;
   z-index: 0;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
 }
 
 .player-card-banner img {
