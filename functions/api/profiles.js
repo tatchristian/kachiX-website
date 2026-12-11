@@ -88,12 +88,29 @@ export async function onRequestGet(context) {
   try {
     const url = new URL(request.url);
     const singleUser = cleanText(url.searchParams.get("user"), 32).toLowerCase();
+    const discordId = cleanText(url.searchParams.get("discordId"), 24);
+    const discordUsername = cleanText(url.searchParams.get("discordUsername"), 32).toLowerCase();
     if (singleUser) {
-      const profile = await env.KACHIX_DATA.get(`profile:${singleUser}`, "json");
-      if (!profile || (!isBotAuth && profile.shareWithWebsite === false)) {
-        return jsonResponse({ ok: true, synced: true, profiles: {} });
+      let profile = await env.KACHIX_DATA.get(`profile:${singleUser}`, "json");
+      let hasAccount = Boolean(profile);
+      if (!hasAccount && isBotAuth) {
+        const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
+        const roster = Array.isArray(clanData.roster) ? clanData.roster : [];
+        const match = roster.find(
+          p =>
+            (discordId && String(p?.id || "") === discordId) ||
+            String(p?.name || "").trim().toLowerCase() === singleUser ||
+            (discordUsername && String(p?.discord || "").trim().toLowerCase() === `@${discordUsername}`)
+        );
+        if (match) {
+          hasAccount = true;
+          profile = await env.KACHIX_DATA.get(`profile:${String(match.name || "").trim().toLowerCase()}`, "json");
+        }
       }
-      return jsonResponse({ ok: true, synced: true, profiles: { [singleUser]: profile } });
+      if (!profile || (!isBotAuth && profile.shareWithWebsite === false)) {
+        return jsonResponse({ ok: true, synced: true, hasAccount, profiles: {} });
+      }
+      return jsonResponse({ ok: true, synced: true, hasAccount: true, profiles: { [singleUser]: profile } });
     }
 
     const index = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
@@ -173,9 +190,25 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Invalid or oversized avatar image." }, 400);
   }
 
-  const existing = (await env.KACHIX_DATA.get(`profile:${key}`, "json")) || {};
+  const existing = await env.KACHIX_DATA.get(`profile:${key}`, "json");
+  if (isBotAuth && body?.requireExistingAccount && !existing) {
+    const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
+    const roster = Array.isArray(clanData.roster) ? clanData.roster : [];
+    const dId = cleanText(body?.discordId, 24);
+    const dUser = cleanText(body?.discordUsername, 32).toLowerCase();
+    const inRoster = roster.some(
+      p =>
+        (dId && String(p?.id || "") === dId) ||
+        String(p?.name || "").trim().toLowerCase() === key ||
+        (dUser && String(p?.discord || "").trim().toLowerCase() === `@${dUser}`)
+    );
+    if (!inRoster) {
+      return jsonResponse({ ok: false, error: "Error: User does not have an account on the website." }, 404);
+    }
+  }
+  const existingObj = existing || {};
   const rawRobloxUrl = body?.robloxUrl !== undefined ? cleanText(body.robloxUrl, 160) : undefined;
-  let robloxUrl = existing.robloxUrl || "";
+  let robloxUrl = existingObj.robloxUrl || "";
   if (rawRobloxUrl !== undefined) {
     if (rawRobloxUrl === "") {
       robloxUrl = "";
@@ -188,20 +221,20 @@ export async function onRequestPost(context) {
 
   const shareWithWebsite = body?.shareWithWebsite !== undefined
     ? Boolean(body.shareWithWebsite)
-    : (existing.shareWithWebsite !== undefined ? Boolean(existing.shareWithWebsite) : true);
-  const elo = cleanOptionalInt(body?.elo, 0, 10000, existing.elo ?? null);
-  const wins = cleanOptionalInt(body?.wins, 0, 100000, existing.wins ?? null);
-  const losses = cleanOptionalInt(body?.losses, 0, 100000, existing.losses ?? null);
-  const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existing.inGameRank || "");
-  const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existing.streak || "");
-  const discordHandle = body?.discordUsername ? `@${cleanText(body.discordUsername, 32).replace(/^@+/, "")}` : (existing.discord || "");
+    : (existingObj.shareWithWebsite !== undefined ? Boolean(existingObj.shareWithWebsite) : true);
+  const elo = cleanOptionalInt(body?.elo, 0, 10000, existingObj.elo ?? null);
+  const wins = cleanOptionalInt(body?.wins, 0, 100000, existingObj.wins ?? null);
+  const losses = cleanOptionalInt(body?.losses, 0, 100000, existingObj.losses ?? null);
+  const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existingObj.inGameRank || "");
+  const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existingObj.streak || "");
+  const discordHandle = body?.discordUsername ? `@${cleanText(body.discordUsername, 32).replace(/^@+/, "")}` : (existingObj.discord || "");
 
   const updated = {
     username,
-    banner: banner ?? existing.banner,
-    avatar: avatar ?? existing.avatar,
-    status: body?.status !== undefined ? cleanText(body.status, 120) : existing.status,
-    weapon: body?.weapon !== undefined ? cleanText(body.weapon, 40) : existing.weapon,
+    banner: banner ?? existingObj.banner,
+    avatar: avatar ?? existingObj.avatar,
+    status: body?.status !== undefined ? cleanText(body.status, 120) : existingObj.status,
+    weapon: body?.weapon !== undefined ? cleanText(body.weapon, 40) : existingObj.weapon,
     robloxUrl,
     elo,
     wins,

@@ -168,4 +168,16 @@ test("profiles.js supports bot SYNC_SECRET stats and shareWithWebsite privacy to
   });
   const pubJson = await pubGet.json();
   assert.deepEqual(pubJson.profiles, {});
+
+  // requireExistingAccount returns 404 for unknown user
+  const noAccReq = new Request("https://kachix.pages.dev/api/profiles", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer bot-sync-999",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username: "unknown_user", requireExistingAccount: true, elo: 100 }),
+  });
+  const noAccRes = await profilesPost({ request: noAccReq, env });
+  assert.equal(noAccRes.status, 404);
 });
