@@ -5693,16 +5693,35 @@ body.wallpaper-mode .corner-music-player {
   gap: 16px;
 }
 
+.player-card .card-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.player-card .discord-chip {
+  width: 100%;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
 .profile-link.profile-link-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  width: auto;
+  width: 100%;
   height: auto;
-  padding: 7px 12px;
+  padding: 8px 12px;
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .profile-link.is-disabled {
