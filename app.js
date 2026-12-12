@@ -447,7 +447,6 @@ function setupEventListeners() {
 
   setupCardSpotlights();
   setupInlineTryoutForm();
-  setupScrollspy();
   setupShrineHUD();
   if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
     document.body.classList.add("dev-env");
@@ -2552,6 +2551,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("scroll", syncShrineBackdropState, { passive: true });
   syncShrineBackdropState();
+  requestAnimationFrame(() => positionPillSlider(document.querySelector(".nav-links"), ".nav-link.active"));
 
   mainNavLinks.forEach(link => {
     link.addEventListener("click", e => {
@@ -2582,14 +2582,6 @@ document.addEventListener("DOMContentLoaded", () => {
         currentSubTab = id;
         activateMainTab("clan-hub");
       }
-    });
-  });
-
-  document.querySelectorAll('a[href="#clan-hub"]').forEach(link => {
-    if (link.dataset.mainTab) return;
-    link.addEventListener("click", e => {
-      e.preventDefault();
-      activateMainTab("clan-hub");
     });
   });
 
