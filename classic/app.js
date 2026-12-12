@@ -22,7 +22,7 @@ const KACHIX_CONFIG = {
 
   season: "SEASON 2026",
 
-  discordInvite: "https://discord.gg/kachix",
+  discordInvite: "https://discord.gg/YTVDV3YF6M",
 
   robloxGroup: "https://www.roblox.com/groups/34892019/KachiX-Official"
 
@@ -1916,7 +1916,7 @@ function setupCommandPalette() {
 
       action: () => {
 
-        window.open("https://discord.gg/kachix", "_blank", "noopener,noreferrer");
+        window.open("https://discord.gg/YTVDV3YF6M", "_blank", "noopener,noreferrer");
 
       }
 

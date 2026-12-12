@@ -10,7 +10,7 @@ const KACHIX_CONFIG = {
   clanTag: "[KX]",
   primaryDomain: "kachix.pages.dev",
   season: "SEASON 2026",
-  discordInvite: "https://discord.gg/kachix",
+  discordInvite: "https://discord.gg/YTVDV3YF6M",
   robloxGroup: "https://www.roblox.com/communities/978167129/KachiX-Clan#!/about",
   tryoutEndpoint: "/api/tryout"
 };
@@ -582,7 +582,7 @@ function renderSyncedAnnouncements(containerId, items) {
       <h4>${escapeHtml(item.title || "Discord Update")}</h4>
       <p>${escapeHtml(item.body || "")}</p>
       <div class="announcement-card-foot">
-        <a href="${escapeHtml(item.url || "https://discord.gg/kachix")}" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
+        <a href="${escapeHtml(item.url || "https://discord.gg/YTVDV3YF6M")}" target="_blank" rel="noopener noreferrer" class="announcement-link">Open in Discord</a>
         ${showPinBtn ? `<button type="button" class="announcement-pin-btn" data-pin-container="${escapeHtml(containerId)}" data-pin-id="${escapeHtml(id)}">${isPinned ? "Unpin" : "Pin"}</button>` : ""}
       </div>
     </article>
