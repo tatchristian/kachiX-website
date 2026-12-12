@@ -4746,8 +4746,8 @@ body.wallpaper-mode .corner-music-player {
 
 .kx-profile-banner {
   position: relative;
-  height: 148px;
-  background: linear-gradient(135deg, #2b0710 0%, #09090d 100%);
+  height: 164px;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -4756,12 +4756,16 @@ body.wallpaper-mode .corner-music-player {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
 }
 
 .kx-profile-banner-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 7, 10, 0.2) 0%, rgba(11, 11, 16, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(8, 8, 12, 0.12) 0%, rgba(11, 11, 16, 0.88) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
 }
 
 .kx-profile-rank-pill {
@@ -5465,8 +5469,8 @@ body.wallpaper-mode .corner-music-player {
 
 .kx-vault-banner {
   position: relative;
-  height: 120px;
-  background: #14080c;
+  height: 132px;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -5475,6 +5479,8 @@ body.wallpaper-mode .corner-music-player {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
 }
 
 .kx-vault-preview-body {
