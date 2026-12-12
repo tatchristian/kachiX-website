@@ -47,7 +47,7 @@ function generateBase32Secret(len = 16) {
 export async function onRequestGet(context) {
   const { env } = context;
   if (!env.KACHIX_DATA) {
-    return jsonResponse({ ok: true, synced: false, governance: { roleOverrides: {}, revokedMembers: [], autoMembers: [], pinnedAnnouncements: [] } });
+    return jsonResponse({ ok: true, synced: false, governance: { roleOverrides: {}, revokedMembers: [], autoMembers: [], pinnedAnnouncements: [], scrimLogs: [] } });
   }
   try {
     const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
@@ -58,7 +58,8 @@ export async function onRequestGet(context) {
         roleOverrides: gov.roleOverrides && typeof gov.roleOverrides === "object" ? gov.roleOverrides : {},
         revokedMembers: Array.isArray(gov.revokedMembers) ? gov.revokedMembers : [],
         autoMembers: Array.isArray(gov.autoMembers) ? gov.autoMembers : [],
-        pinnedAnnouncements: Array.isArray(gov.pinnedAnnouncements) ? gov.pinnedAnnouncements : []
+        pinnedAnnouncements: Array.isArray(gov.pinnedAnnouncements) ? gov.pinnedAnnouncements : [],
+        scrimLogs: Array.isArray(gov.scrimLogs) ? gov.scrimLogs : []
       }
     });
   } catch {
@@ -128,15 +129,40 @@ export async function onRequestPost(context) {
     const existingGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
     const existingPinned = Array.isArray(existingGov.pinnedAnnouncements) ? existingGov.pinnedAnnouncements : [];
     const incomingPinned = Array.isArray(body?.pinnedAnnouncements) ? body.pinnedAnnouncements : existingPinned;
+    const existingScrims = Array.isArray(existingGov.scrimLogs) ? existingGov.scrimLogs : [];
 
     await env.KACHIX_DATA.put("admin_governance", JSON.stringify({
       roleOverrides: incomingOverrides,
       revokedMembers: incomingRevoked,
       autoMembers: incomingAuto,
       pinnedAnnouncements: incomingPinned,
+      scrimLogs: existingScrims,
       updatedAt: new Date().toISOString()
     }));
     return jsonResponse({ ok: true });
+  }
+
+  if (action === "saveScrimLogs") {
+    const rawLogs = Array.isArray(body?.scrimLogs) ? body.scrimLogs : [];
+    const cleanLogs = rawLogs.slice(0, 50).map(item => {
+      const resRaw = String(item?.result || "W").trim().toUpperCase();
+      const result = resRaw === "L" || resRaw === "LOSS" ? "L" : (resRaw === "D" || resRaw === "DRAW" ? "D" : "W");
+      return {
+        id: String(item?.id || `cw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`).slice(0, 48),
+        rival: String(item?.rival || "Unknown Clan").trim().slice(0, 60),
+        mode: String(item?.mode || "Clan War").trim().slice(0, 40),
+        result,
+        score: String(item?.score || "—").trim().slice(0, 20),
+        createdAt: String(item?.createdAt || new Date().toISOString()).slice(0, 40)
+      };
+    });
+    const existingGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+    await env.KACHIX_DATA.put("admin_governance", JSON.stringify({
+      ...existingGov,
+      scrimLogs: cleanLogs,
+      updatedAt: new Date().toISOString()
+    }));
+    return jsonResponse({ ok: true, scrimLogs: cleanLogs });
   }
 
   if (action === "pinAnnouncement") {
@@ -159,7 +185,7 @@ export async function onRequestPost(context) {
         body: String(body.item.body || "").slice(0, 500),
         url: /^https:\/\/(discord\.com|discord\.gg)\//i.test(String(body.item.url || ""))
           ? String(body.item.url)
-          : "https://discord.gg/kachix",
+          : "https://discord.gg/YTVDV3YF6M",
         timestamp: String(body.item.timestamp || new Date().toISOString()).slice(0, 40)
       });
       nowPinned = true;

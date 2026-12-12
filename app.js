@@ -2396,7 +2396,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const subTabBar = document.getElementById("subTabBar");
   const subTabWrap = document.getElementById("subTabWrap");
   const mainNavLinks = document.querySelectorAll(".nav-links .nav-link[data-main-tab]");
-  const subTabIds = ["about", "leadership", "tryouts"];
+  const subTabIds = ["about", "leadership"];
   let currentSubTab = "about";
   let currentMainTab = "clan-hub";
 
@@ -2770,6 +2770,87 @@ document.addEventListener("DOMContentLoaded", () => {
   let founderManageCode = "";
   let remote2faKeys = null;
   let generated2faCode = "";
+  const KACHIX_SCRIM_LOGS_KEY = "kachix_scrim_logs";
+
+  function getScrimLogs() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(KACHIX_SCRIM_LOGS_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderScrimLogs() {
+    const logs = getScrimLogs();
+    const listEl = document.getElementById("scrimMatchList");
+    if (listEl) {
+      if (!logs.length) {
+        listEl.innerHTML = `<p class="scrim-empty-state">No scrim or war matches logged yet.</p>`;
+      } else {
+        listEl.innerHTML = logs.map(item => {
+          const res = String(item?.result || "W").toUpperCase();
+          const badgeClass = res === "L" ? "badge-loss" : (res === "D" ? "badge-draw" : "badge-win");
+          const rival = escapeHtml(String(item?.rival || "Unknown Clan"));
+          const mode = escapeHtml(String(item?.mode || "Clan War"));
+          const score = escapeHtml(String(item?.score || "—"));
+          return `<div class="scrim-item">
+            <span class="match-badge ${badgeClass}">${escapeHtml(res)}</span>
+            <span class="match-rival">${rival}</span>
+            <span class="match-game">${mode}</span>
+            <span class="match-score">${score}</span>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    const adminListEl = document.getElementById("adminScrimList");
+    if (adminListEl) {
+      if (!logs.length) {
+        adminListEl.innerHTML = `<div class="kx-admin-row"><span>No scrim or war logs recorded yet.</span></div>`;
+      } else {
+        adminListEl.innerHTML = logs.map(item => `
+          <div class="kx-admin-row" data-scrim-id="${escapeHtml(String(item.id || ""))}">
+            <div>
+              <strong>[${escapeHtml(String(item.result || "W"))}] ${escapeHtml(String(item.rival || ""))}</strong>
+              <span class="kx-admin-row-meta">${escapeHtml(String(item.mode || ""))} • ${escapeHtml(String(item.score || ""))}</span>
+            </div>
+            <button type="button" class="kx-preset-chip kx-btn-revoke" data-delete-scrim="${escapeHtml(String(item.id || ""))}">Delete</button>
+          </div>
+        `).join("");
+      }
+    }
+  }
+
+  async function syncScrimLogsToServer(logs) {
+    const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    const token = adminSessionToken || sessionStorage.getItem("kachix_admin_token") || getAuthSession()?.token || "";
+    if (isLocal || !token) return;
+    try {
+      const res = await fetch("/api/admin/state", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          action: "saveScrimLogs",
+          scrimLogs: logs
+        })
+      });
+      if (!res.ok) {
+        showToast(`Failed to save scrim logs (HTTP ${res.status}).`);
+      }
+    } catch (err) {
+      showToast(`Scrim log sync error: ${err?.message || "network error"}`);
+    }
+  }
+
+  function saveScrimLogs(logs) {
+    localStorage.setItem(KACHIX_SCRIM_LOGS_KEY, JSON.stringify(logs));
+    renderScrimLogs();
+    syncScrimLogsToServer(logs);
+  }
 
   function isFounderSession() {
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -2840,6 +2921,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (Array.isArray(data.governance.pinnedAnnouncements) && data.governance.pinnedAnnouncements.length) {
         savePinnedAnnouncements(data.governance.pinnedAnnouncements);
       }
+      if (Array.isArray(data.governance.scrimLogs)) {
+        localStorage.setItem(KACHIX_SCRIM_LOGS_KEY, JSON.stringify(data.governance.scrimLogs));
+      }
+      renderScrimLogs();
       applyAdminRoleOverrides();
       if (typeof renderRoster === "function") renderRoster();
       if (typeof renderLeadership === "function") renderLeadership();
@@ -3388,7 +3473,76 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAdminList();
     renderAdmin2faList();
     renderRevokedList();
+    renderScrimLogs();
   });
+
+  const adminTabRosterBtn = document.getElementById("adminTabRosterBtn");
+  const adminTabScrimBtn = document.getElementById("adminTabScrimBtn");
+  const adminRosterTab = document.getElementById("adminRosterTab");
+  const adminScrimTab = document.getElementById("adminScrimTab");
+  const adminScrimForm = document.getElementById("adminScrimForm");
+  const adminClearScrimsBtn = document.getElementById("adminClearScrimsBtn");
+  const adminScrimList = document.getElementById("adminScrimList");
+
+  function switchAdminTab(tabName) {
+    const isScrims = tabName === "scrims";
+    if (adminRosterTab) adminRosterTab.hidden = isScrims;
+    if (adminScrimTab) adminScrimTab.hidden = !isScrims;
+    if (adminTabRosterBtn) {
+      adminTabRosterBtn.classList.toggle("is-active", !isScrims);
+      adminTabRosterBtn.setAttribute("aria-selected", String(!isScrims));
+    }
+    if (adminTabScrimBtn) {
+      adminTabScrimBtn.classList.toggle("is-active", isScrims);
+      adminTabScrimBtn.setAttribute("aria-selected", String(isScrims));
+    }
+    if (adminPanelTitle) {
+      adminPanelTitle.textContent = isScrims ? "SCRIM & WAR LOG MANAGER" : "RANK & ROLE ASSIGNMENT";
+    }
+    if (isScrims) renderScrimLogs();
+  }
+
+  adminTabRosterBtn?.addEventListener("click", () => switchAdminTab("roster"));
+  adminTabScrimBtn?.addEventListener("click", () => switchAdminTab("scrims"));
+
+  adminScrimForm?.addEventListener("submit", e => {
+    e.preventDefault();
+    const rival = (document.getElementById("adminScrimRival")?.value || "").trim();
+    const mode = (document.getElementById("adminScrimMode")?.value || "").trim() || "Clan War";
+    const result = (document.getElementById("adminScrimResult")?.value || "W").trim().toUpperCase();
+    const score = (document.getElementById("adminScrimScore")?.value || "").trim() || "—";
+    if (!rival) return;
+    const logs = getScrimLogs();
+    logs.unshift({
+      id: `cw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      rival: rival.toLowerCase().startsWith("vs ") ? rival : `vs ${rival}`,
+      mode,
+      result,
+      score,
+      createdAt: new Date().toISOString()
+    });
+    saveScrimLogs(logs.slice(0, 50));
+    adminScrimForm.reset();
+    showToast(`Logged ${rival} (${result} ${score}).`);
+  });
+
+  adminClearScrimsBtn?.addEventListener("click", () => {
+    requestAdminConfirm("Clear all Scrim & War Log entries?", () => {
+      saveScrimLogs([]);
+      showToast("Cleared all scrim & war logs.");
+    });
+  });
+
+  adminScrimList?.addEventListener("click", e => {
+    const delBtn = e.target.closest("[data-delete-scrim]");
+    if (!delBtn) return;
+    const targetId = delBtn.dataset.deleteScrim;
+    const nextLogs = getScrimLogs().filter(item => String(item.id || "") !== targetId);
+    saveScrimLogs(nextLogs);
+    showToast("Removed match log entry.");
+  });
+
+  renderScrimLogs();
 
   if (vaultAdminBtn) {
     vaultAdminBtn.hidden = !isAdminAuthorized();

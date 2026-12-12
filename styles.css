@@ -3587,6 +3587,34 @@ header, main, footer, .navbar, .ticker-section, .hero, .clan-hub-section, .conta
   color: #ffffff;
 }
 
+.scrim-empty-state {
+  margin: 0;
+  padding: 18px 12px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.85rem;
+}
+
+.badge-draw {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+}
+
+.hub-tryouts-compact {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.kx-admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 /* Tryouts & Recruitment Card ("Think you belong?") */
 .tryouts-recruitment-card {
   display: flex;
