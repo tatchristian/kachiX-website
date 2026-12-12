@@ -90,8 +90,10 @@ export async function onRequestGet(context) {
     const singleUser = cleanText(url.searchParams.get("user"), 32).toLowerCase();
     const discordId = cleanText(url.searchParams.get("discordId"), 24);
     const discordUsername = cleanText(url.searchParams.get("discordUsername"), 32).toLowerCase();
-    if (singleUser) {
-      let profile = await env.KACHIX_DATA.get(`profile:${singleUser}`, "json");
+    if (singleUser || discordId) {
+      const mappedKey = discordId ? cleanText(await env.KACHIX_DATA.get(`discord_map:${discordId}`, "text"), 32).toLowerCase() : "";
+      const lookupKey = mappedKey || singleUser;
+      let profile = lookupKey ? await env.KACHIX_DATA.get(`profile:${lookupKey}`, "json") : null;
       let hasAccount = Boolean(profile);
       if (!hasAccount && isBotAuth) {
         const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
@@ -99,7 +101,7 @@ export async function onRequestGet(context) {
         const match = roster.find(
           p =>
             (discordId && String(p?.id || "") === discordId) ||
-            String(p?.name || "").trim().toLowerCase() === singleUser ||
+            (singleUser && String(p?.name || "").trim().toLowerCase() === singleUser) ||
             (discordUsername && String(p?.discord || "").trim().toLowerCase() === `@${discordUsername}`)
         );
         if (match) {
@@ -110,7 +112,7 @@ export async function onRequestGet(context) {
       if (!profile || (!isBotAuth && profile.shareWithWebsite === false)) {
         return jsonResponse({ ok: true, synced: true, hasAccount, profiles: {} });
       }
-      return jsonResponse({ ok: true, synced: true, hasAccount: true, profiles: { [singleUser]: profile } });
+      return jsonResponse({ ok: true, synced: true, hasAccount: true, profiles: { [lookupKey || singleUser]: profile } });
     }
 
     const index = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
@@ -190,7 +192,15 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Invalid or oversized avatar image." }, 400);
   }
 
-  const existing = await env.KACHIX_DATA.get(`profile:${key}`, "json");
+  const callerDiscordId = cleanText(session?.discordId || body?.discordId, 24);
+  const mappedKey = callerDiscordId
+    ? cleanText(await env.KACHIX_DATA.get(`discord_map:${callerDiscordId}`, "text"), 32).toLowerCase()
+    : "";
+  const profileKey = mappedKey || key;
+  const existing = await env.KACHIX_DATA.get(`profile:${profileKey}`, "json");
+  if (existing?.discordId && callerDiscordId && existing.discordId !== callerDiscordId && !session?.isFounder) {
+    return jsonResponse({ ok: false, denied: true, error: "This profile is linked to a different Discord ID." }, 403);
+  }
   if (isBotAuth && body?.requireExistingAccount && !existing) {
     const clanData = (await env.KACHIX_DATA.get("clan_data", "json")) || {};
     const roster = Array.isArray(clanData.roster) ? clanData.roster : [];
@@ -199,7 +209,7 @@ export async function onRequestPost(context) {
     const inRoster = roster.some(
       p =>
         (dId && String(p?.id || "") === dId) ||
-        String(p?.name || "").trim().toLowerCase() === key ||
+        String(p?.name || "").trim().toLowerCase() === profileKey ||
         (dUser && String(p?.discord || "").trim().toLowerCase() === `@${dUser}`)
     );
     if (!inRoster) {
@@ -248,10 +258,13 @@ export async function onRequestPost(context) {
     updatedAt: new Date().toISOString()
   };
 
-  await env.KACHIX_DATA.put(`profile:${key}`, JSON.stringify(updated));
+  await env.KACHIX_DATA.put(`profile:${profileKey}`, JSON.stringify(updated));
+  if (discordId) {
+    await env.KACHIX_DATA.put(`discord_map:${discordId}`, profileKey);
+  }
   const index = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
-  if (Array.isArray(index) && !index.includes(key)) {
-    index.push(key);
+  if (Array.isArray(index) && !index.includes(profileKey)) {
+    index.push(profileKey);
     await env.KACHIX_DATA.put("profiles_index", JSON.stringify(index.slice(0, 200)));
   }
 
