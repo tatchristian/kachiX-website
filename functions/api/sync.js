@@ -138,9 +138,39 @@ export async function onRequestPost(context) {
   try {
     const existing = (typeof env.KACHIX_DATA.get === "function" ? await env.KACHIX_DATA.get("clan_data", "json") : null) || {};
     const existingStats = existing.stats && typeof existing.stats === "object" ? existing.stats : {};
+    let nextRoster = roster !== null ? roster : (Array.isArray(existing.roster) ? existing.roster : []);
+
+    // Sync Discord QI role mappings from KDB (body.qiRanks: [{ id, name, discord, code, label }])
+    if (Array.isArray(body.qiRanks) && body.qiRanks.length > 0 && typeof env.KACHIX_DATA.get === "function") {
+      const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+      const roleOverrides = gov.roleOverrides && typeof gov.roleOverrides === "object" ? gov.roleOverrides : {};
+      for (const q of body.qiRanks.slice(0, 150)) {
+        const qId = cleanStr(q?.id, 24);
+        const qName = cleanStr(q?.name, 32);
+        const qDiscord = cleanStr(q?.discord, 36).toLowerCase();
+        const qCode = cleanStr(q?.code, 8);
+        const qLabel = cleanStr(q?.label, 40);
+        if (!qName || !qCode || !qLabel) continue;
+        const k = qName.toLowerCase();
+        const prev = roleOverrides[k] || {};
+        roleOverrides[k] = { staffRole: prev.staffRole || "Member", qiRank: qLabel };
+        nextRoster = nextRoster.map(p => {
+          const match =
+            (qId && String(p?.id || "") === qId) ||
+            String(p?.name || "").trim().toLowerCase() === k ||
+            (qDiscord && String(p?.discord || "").trim().toLowerCase() === qDiscord);
+          return match ? { ...p, division: qCode, badge: qLabel } : p;
+        });
+      }
+      await env.KACHIX_DATA.put(
+        "admin_governance",
+        JSON.stringify({ ...gov, roleOverrides, updatedAt: new Date().toISOString() })
+      );
+    }
+
     const cleanData = {
       updatedAt: new Date().toISOString(),
-      roster: roster !== null ? roster : (Array.isArray(existing.roster) ? existing.roster : []),
+      roster: nextRoster,
       gloryTracker: gloryTracker !== null ? gloryTracker : (Array.isArray(existing.gloryTracker) ? existing.gloryTracker : []),
       announcements: announcements !== null ? announcements : (Array.isArray(existing.announcements) ? existing.announcements : []),
       subAnnouncements: subAnnouncements !== null ? subAnnouncements : (Array.isArray(existing.subAnnouncements) ? existing.subAnnouncements : []),

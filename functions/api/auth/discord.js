@@ -105,6 +105,16 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     }
   }
 
+  const QI_ROLE_MAP = [
+    { id: "1577334380076990676", code: "Q-S", label: "Q-S | QI-Singularity" },
+    { id: "1578781351522336768", code: "Q-T", label: "Q-T | QI-Transcendence" },
+    { id: "1577335093666783413", code: "Q-1", label: "Q-1 | QI-Enlightenment" },
+    { id: "1577335861102641235", code: "Q-2", label: "Q-2 | QI-Mastery" },
+    { id: "1577336397650468935", code: "Q-3", label: "Q-3 | QI-Fusion" },
+    { id: "1577336782910001242", code: "Q-4", label: "Q-4 | QI-Awakening" }
+  ];
+  const matchedQi = QI_ROLE_MAP.find(r => memberRoles.includes(r.id)) || null;
+
   const founderIds = String(env.FOUNDER_DISCORD_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
   const isFounder = founderIds.includes(String(discordUserId)) || founderRoleIds.some(id => memberRoles.includes(id));
   const assignedRole = isFounder ? "Founder" : "Verified Member";
@@ -120,37 +130,41 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
         String(p?.name || "").trim().toLowerCase() === lowerName ||
         String(p?.discord || "").trim().toLowerCase() === lowerDiscord;
       const existingEntry = roster.find(matchesMember);
+      let rosterDirty = false;
       if (!existingEntry) {
         roster.push({
           id: String(discordUserId),
           name: username,
-          role: assignedRole,
-          division: "Q-4",
+          role: matchedQi ? `${assignedRole} | ${matchedQi.code}` : assignedRole,
+          division: matchedQi ? matchedQi.code : "Q-4",
           discord: `@${discordUsername}`,
           kd: "-",
           glory: 0,
           winRate: "-",
           weapon: "Void Katana",
-          badge: "Verified",
+          badge: matchedQi ? matchedQi.label : "Verified",
           isLeader: isFounder
         });
-        await env.KACHIX_DATA.put(
-          "clan_data",
-          JSON.stringify({
-            ...existing,
-            updatedAt: new Date().toISOString(),
-            roster
-          })
-        );
+        rosterDirty = true;
       } else if (
         existingEntry.name !== username ||
         (discordUsername && existingEntry.discord !== `@${discordUsername}`) ||
-        roster.filter(matchesMember).length > 1
+        roster.filter(matchesMember).length > 1 ||
+        (matchedQi && (existingEntry.division !== matchedQi.code || existingEntry.badge !== matchedQi.label))
       ) {
         existingEntry.id = String(discordUserId);
         existingEntry.name = username;
         if (discordUsername) existingEntry.discord = `@${discordUsername}`;
-        const dedupedRoster = roster.filter(p => p === existingEntry || !matchesMember(p));
+        if (matchedQi) {
+          existingEntry.division = matchedQi.code;
+          existingEntry.badge = matchedQi.label;
+        }
+        rosterDirty = true;
+      }
+      if (rosterDirty) {
+        const dedupedRoster = existingEntry
+          ? roster.filter(p => p === existingEntry || !matchesMember(p))
+          : roster;
         await env.KACHIX_DATA.put(
           "clan_data",
           JSON.stringify({
@@ -158,6 +172,20 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
             updatedAt: new Date().toISOString(),
             roster: dedupedRoster
           })
+        );
+      }
+
+      if (matchedQi) {
+        const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+        const roleOverrides = gov.roleOverrides && typeof gov.roleOverrides === "object" ? gov.roleOverrides : {};
+        const prev = roleOverrides[lowerName] || {};
+        roleOverrides[lowerName] = {
+          staffRole: prev.staffRole || (isFounder ? "Leader" : "Member"),
+          qiRank: matchedQi.label
+        };
+        await env.KACHIX_DATA.put(
+          "admin_governance",
+          JSON.stringify({ ...gov, roleOverrides, updatedAt: new Date().toISOString() })
         );
       }
     } catch {
@@ -170,7 +198,18 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     ? await signAdminToken({ sub: username, discordId: String(discordUserId), isFounder, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
     : "";
 
-  return { ok: true, status: 200, username, discordUsername, discordId: String(discordUserId), role: assignedRole, roles: memberRoles, token };
+  return {
+    ok: true,
+    status: 200,
+    username,
+    discordUsername,
+    discordId: String(discordUserId),
+    role: assignedRole,
+    qiRank: matchedQi?.label || "",
+    division: matchedQi?.code || "",
+    roles: memberRoles,
+    token
+  };
 }
 
 export async function onRequestGet(context) {
@@ -256,6 +295,8 @@ export async function onRequestGet(context) {
     discordUsername: result.discordUsername,
     discordId: result.discordId,
     role: result.role,
+    qiRank: result.qiRank || "",
+    division: result.division || "",
     token: result.token
   }));
   return new Response(null, {

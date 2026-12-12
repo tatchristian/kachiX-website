@@ -2178,6 +2178,15 @@ function setupMemberAuthAndProfiles() {
         const data = JSON.parse(raw);
         history.replaceState(null, "", window.location.pathname + window.location.search);
         if (data?.username) {
+          if (data.qiRank) {
+            try {
+              const overrides = JSON.parse(localStorage.getItem("kachix_admin_roles") || "{}") || {};
+              const key = data.username.trim().toLowerCase();
+              const prev = overrides[key] || {};
+              overrides[key] = { staffRole: prev.staffRole || (data.role === "Founder" ? "Leader" : "Member"), qiRank: data.qiRank };
+              localStorage.setItem("kachix_admin_roles", JSON.stringify(overrides));
+            } catch {}
+          }
           completeSignIn(
             data.username,
             "Discord",
