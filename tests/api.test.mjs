@@ -16,7 +16,15 @@ function makeKv(initial = {}) {
       return type === "json" ? JSON.parse(JSON.stringify(val)) : val;
     },
     async put(key, val) {
-      store.set(key, typeof val === "string" ? JSON.parse(val) : val);
+      if (typeof val === "string") {
+        try {
+          store.set(key, JSON.parse(val));
+        } catch {
+          store.set(key, val);
+        }
+      } else {
+        store.set(key, val);
+      }
     },
     _dump(key) {
       return store.get(key);
@@ -185,4 +193,49 @@ test("profiles.js supports bot SYNC_SECRET stats and shareWithWebsite privacy to
 
 test("discord.js does not expose unauthenticated onRequestPost token minting", () => {
   assert.equal(discordAuth.onRequestPost, undefined);
+});
+
+test("sync.js updates member display name and @username by discord ID and profiles.js allows spaces in display name", async () => {
+  const kv = makeKv({
+    clan_data: {
+      roster: [
+        { id: "123456789012345678", name: "peaceenjoyer123", discord: "@peaceenjoyer123", division: "Q-S", role: "Officer | Q-S" },
+      ],
+    },
+  });
+  const syncRes = await syncPost({
+    request: new Request("https://kachix.pages.dev/api/sync", {
+      method: "POST",
+      headers: { Authorization: "Bearer sync-123", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memberIdentities: [{ id: "123456789012345678", name: "Mike Barnes", discord: "@peaceenjoyer123" }],
+      }),
+    }),
+    env: { SYNC_SECRET: "sync-123", KACHIX_DATA: kv },
+  });
+  assert.equal(syncRes.status, 200);
+  const roster = kv._dump("clan_data").roster;
+  assert.equal(roster[0].name, "Mike Barnes");
+  assert.equal(roster[0].discord, "@peaceenjoyer123");
+
+  const secret = "prof-secret";
+  const token = await signAdminToken(
+    { sub: "Mike Barnes", discordId: "123456789012345678", isFounder: false, role: "member", exp: Date.now() + 60000 },
+    secret
+  );
+  const profRes = await profilesPost({
+    request: new Request("https://kachix.pages.dev/api/profiles", {
+      method: "POST",
+      headers: {
+        Origin: "https://kachix.pages.dev",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ username: "Mike Barnes", discordUsername: "peaceenjoyer123", status: "Ready" }),
+    }),
+    env: { ADMIN_SESSION_SECRET: secret, KACHIX_DATA: kv },
+  });
+  assert.equal(profRes.status, 200);
+  assert.equal(kv._dump("profile:mike barnes").username, "Mike Barnes");
+  assert.equal(kv._dump("profile:mike barnes").discord, "@peaceenjoyer123");
 });

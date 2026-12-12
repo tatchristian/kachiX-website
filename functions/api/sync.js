@@ -186,6 +186,7 @@ export async function onRequestPost(context) {
             ? {
                 ...p,
                 id: qId,
+                ...(qName ? { name: qName } : {}),
                 division: qCode,
                 badge: qLabel,
                 ...(qDiscord ? { discord: qDiscord } : {})
@@ -197,6 +198,30 @@ export async function onRequestPost(context) {
         "admin_governance",
         JSON.stringify({ ...gov, roleOverrides, updatedAt: new Date().toISOString() })
       );
+    }
+
+    // Sync Discord server display name & @username for all active members (body.memberIdentities: [{ id, name, discord }])
+    if (Array.isArray(body.memberIdentities) && body.memberIdentities.length > 0) {
+      const identityMap = new Map();
+      for (const item of body.memberIdentities.slice(0, 250)) {
+        const mid = cleanStr(item?.id, 24);
+        const mname = cleanStr(item?.name, 32);
+        const mdiscord = cleanStr(item?.discord, 36);
+        if (mid && (mname || mdiscord)) {
+          identityMap.set(mid, { name: mname, discord: mdiscord });
+        }
+      }
+      if (identityMap.size > 0) {
+        nextRoster = nextRoster.map(p => {
+          const ident = identityMap.get(String(p?.id || ""));
+          if (!ident) return p;
+          return {
+            ...p,
+            ...(ident.name ? { name: ident.name } : {}),
+            ...(ident.discord ? { discord: ident.discord } : {})
+          };
+        });
+      }
     }
 
     // Prune roster, admin_governance, & KV profiles for members who were banned or lost the Clan Member role

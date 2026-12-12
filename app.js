@@ -31,8 +31,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Stylized Roblox Duelist Avatar Generator (Pass 6 Spec: Distinct per player, zero repetitive logos)
 function getDuelistAvatarHtml(player) {
-  const override = typeof getProfileOverrides === "function"
-    ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+  const override = typeof getPlayerProfileOverride === "function"
+    ? getPlayerProfileOverride(player)
     : null;
   if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
     return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
@@ -75,8 +75,8 @@ function getDuelistAvatarHtml(player) {
 
 // Stylized Leadership Avatar Generator (Founder & Co-Leader Special Grade)
 function getLeaderAvatarHtml(player) {
-  const override = typeof getProfileOverrides === "function"
-    ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+  const override = typeof getPlayerProfileOverride === "function"
+    ? getPlayerProfileOverride(player)
     : null;
   if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
     return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
@@ -200,15 +200,18 @@ function renderRoster() {
   }
 
   rosterGrid.innerHTML = filtered.map((player, idx) => {
-    const override = typeof getProfileOverrides === "function"
-      ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+    const override = typeof getPlayerProfileOverride === "function"
+      ? getPlayerProfileOverride(player)
       : null;
-    const govEntry = typeof getAdminRoleOverrides === "function"
-      ? getAdminRoleOverrides()[String(player?.name || "").toLowerCase()]
-      : null;
+    const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
+    const govEntry = govMap[String(player?.id || "")] || govMap[String(player?.name || "").toLowerCase()] || null;
     const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+    const isSameSession = session && (
+      (session.discordId && String(player?.id || "") === String(session.discordId)) ||
+      session.username?.toLowerCase() === String(player?.name || "").toLowerCase()
+    );
     const displayDiscord =
-      session && session.username?.toLowerCase() === String(player?.name || "").toLowerCase() && session.discordUsername
+      isSameSession && session.discordUsername
         ? `@${session.discordUsername}`
         : player.discord;
     const displayRole = govEntry
@@ -267,9 +270,18 @@ function renderLeadership() {
   const leaders = ROSTER_DATA.filter(p => p.isLeader);
 
   leadershipGrid.innerHTML = leaders.map((player, idx) => {
-    const override = typeof getProfileOverrides === "function"
-      ? getProfileOverrides()[String(player?.name || "").toLowerCase()]
+    const override = typeof getPlayerProfileOverride === "function"
+      ? getPlayerProfileOverride(player)
       : null;
+    const session = typeof getAuthSession === "function" ? getAuthSession() : null;
+    const isSameSession = session && (
+      (session.discordId && String(player?.id || "") === String(session.discordId)) ||
+      session.username?.toLowerCase() === String(player?.name || "").toLowerCase()
+    );
+    const displayDiscord =
+      isSameSession && session.discordUsername
+        ? `@${session.discordUsername}`
+        : player.discord;
     const displayWeapon = override?.weapon || player.weapon || "Lead";
     return `
     <article class="glass-panel player-card card-cascade" data-player-name="${escapeHtml(player.name)}" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
@@ -292,8 +304,8 @@ function renderLeadership() {
       </div>
 
       <div class="card-bottom">
-        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(player.discord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle">
-          <span>${escapeHtml(player.discord)}</span>
+        <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(displayDiscord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle">
+          <span>${escapeHtml(displayDiscord)}</span>
         </button>
         ${renderRobloxProfileButton(player, override)}
       </div>
@@ -1358,6 +1370,21 @@ function getProfileOverrides() {
   }
 }
 
+function getPlayerProfileOverride(player) {
+  const all = getProfileOverrides();
+  if (!player) return null;
+  const nameKey = String(player?.name || "").trim().toLowerCase();
+  if (nameKey && all[nameKey]) return all[nameKey];
+  const pid = String(player?.id || "").trim();
+  const pdiscord = String(player?.discord || "").trim().toLowerCase();
+  return Object.values(all).find(prof =>
+    prof && typeof prof === "object" && (
+      (pid && String(prof.discordId || "").trim() === pid) ||
+      (pdiscord && String(prof.discord || "").trim().toLowerCase() === pdiscord)
+    )
+  ) || null;
+}
+
 function saveProfileOverride(username, data, onServerError) {
   try {
     const all = getProfileOverrides();
@@ -1753,18 +1780,26 @@ function setupMemberAuthAndProfiles() {
 
   function ensureSignedInMemberInRoster(session) {
     if (!session || !session.username || typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
-    const existing = ROSTER_DATA.find(p => String(p.name || "").toLowerCase() === session.username.toLowerCase());
+    const existing = ROSTER_DATA.find(p =>
+      (session.discordId && String(p.id || "") === String(session.discordId)) ||
+      String(p.name || "").toLowerCase() === session.username.toLowerCase()
+    );
     if (existing) {
+      let changed = false;
+      if (existing.name !== session.username) {
+        existing.name = session.username;
+        changed = true;
+      }
       if (session.discordUsername && existing.discord !== `@${session.discordUsername}`) {
         existing.discord = `@${session.discordUsername}`;
-        if (typeof renderRoster === "function") renderRoster();
+        changed = true;
       }
+      if (changed && typeof renderRoster === "function") renderRoster();
       return;
     }
-    const override = getProfileOverrides()[session.username.toLowerCase()] || {};
-    const govEntry = typeof getAdminRoleOverrides === "function"
-      ? getAdminRoleOverrides()[session.username.toLowerCase()]
-      : null;
+    const override = getPlayerProfileOverride({ id: session.discordId, name: session.username, discord: session.discordUsername ? `@${session.discordUsername}` : "" }) || {};
+    const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
+    const govEntry = govMap[String(session.discordId || "")] || govMap[session.username.toLowerCase()] || null;
     const qiRank = govEntry?.qiRank || "Q-4 | QI-Awakening";
     const divCode = qiRank.split(" | ")[0];
     const staffRole = govEntry?.staffRole || session.role || "Verified Member";
@@ -1798,9 +1833,8 @@ function setupMemberAuthAndProfiles() {
       if (lockedView) lockedView.hidden = true;
       if (unlockedView) unlockedView.hidden = false;
       if (vaultName) vaultName.textContent = session.username.toUpperCase();
-      const govRole = typeof getAdminRoleOverrides === "function"
-        ? getAdminRoleOverrides()[session.username.toLowerCase()]
-        : null;
+      const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
+      const govRole = govMap[String(session.discordId || "")] || govMap[session.username.toLowerCase()] || null;
       const resolvedRole = govRole
         ? `${govRole.staffRole} | ${govRole.qiRank}`
         : (session.role || "MEMBER");
@@ -1830,8 +1864,11 @@ function setupMemberAuthAndProfiles() {
     const username = playerObj?.name || session?.username || "Kachi";
     activeProfileUsername = username;
 
-    const overrides = getProfileOverrides()[username.toLowerCase()] || {};
-    const isOwner = Boolean(session && session.username.toLowerCase() === username.toLowerCase());
+    const overrides = getPlayerProfileOverride(playerObj || { id: session?.discordId, name: username }) || {};
+    const isOwner = Boolean(session && (
+      (session.discordId && playerObj?.id && String(session.discordId) === String(playerObj.id)) ||
+      session.username.toLowerCase() === username.toLowerCase()
+    ));
 
     const bannerSrc = overrides.banner || BANNER_PRESETS["crimson-shrine"];
     const avatarSrc = overrides.avatar || AVATAR_PRESETS["crest"];
@@ -2004,9 +2041,14 @@ function setupMemberAuthAndProfiles() {
 
   function syncVaultStudio(session) {
     if (!session || !session.username) return;
-    const overrides = getProfileOverrides()[session.username.toLowerCase()] || {};
+    const overrides = getPlayerProfileOverride({
+      id: session.discordId,
+      name: session.username,
+      discord: session.discordUsername ? `@${session.discordUsername}` : ""
+    }) || {};
     const rosterMatch = (typeof ROSTER_DATA !== "undefined" ? ROSTER_DATA : []).find(
-      p => p.name.toLowerCase() === session.username.toLowerCase()
+      p => (session.discordId && String(p.id || "") === String(session.discordId)) ||
+        p.name.toLowerCase() === session.username.toLowerCase()
     );
     const banner = overrides.banner || BANNER_PRESETS["crimson-shrine"];
     const avatar = overrides.avatar || AVATAR_PRESETS["crest"];
@@ -2017,9 +2059,8 @@ function setupMemberAuthAndProfiles() {
     vaultDraftAvatar = avatar;
     if (vaultBannerPreview) vaultBannerPreview.src = banner;
     if (vaultAvatarPreview) vaultAvatarPreview.src = avatar;
-    const govOverride = typeof getAdminRoleOverrides === "function"
-      ? getAdminRoleOverrides()[session.username.toLowerCase()]
-      : null;
+    const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
+    const govOverride = govMap[String(session.discordId || "")] || govMap[session.username.toLowerCase()] || null;
     const displayRole = govOverride
       ? `${govOverride.staffRole} | ${govOverride.qiRank}`
       : (rosterMatch?.role || session.role || "MEMBER");

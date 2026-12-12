@@ -83,7 +83,7 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
   }
 
   const discordUsername = member.user?.username || fallbackName;
-  const username = member.nick || discordUsername;
+  const username = member.nick || member.user?.global_name || discordUsername;
   if (env.KACHIX_DATA) {
     try {
       const gov = await env.KACHIX_DATA.get("admin_governance", "json");
@@ -283,7 +283,11 @@ export async function onRequestGet(context) {
   if (!userRes.ok) return denyRedirect("Could not read your Discord profile.");
   const discordUser = await userRes.json();
 
-  const result = await verifyGuildMemberAndIssueToken(env, discordUser.id, discordUser.username);
+  const result = await verifyGuildMemberAndIssueToken(
+    env,
+    discordUser.id,
+    discordUser.global_name || discordUser.username
+  );
   const clearCookie = "kx_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/discord; Max-Age=0";
   if (!result.ok) {
     return new Response(null, {

@@ -173,11 +173,20 @@ export async function onRequestPost(context) {
 
   const username = cleanText(body?.username, 32);
   const key = username.toLowerCase();
-  if (!key || !/^[a-z0-9_.-]{2,32}$/i.test(key)) {
+  if (!key || key.length > 32 || /[\\/]/.test(key)) {
     return jsonResponse({ ok: false, error: "Invalid username." }, 400);
   }
 
-  const isSameUser = String(session.sub || "").trim().toLowerCase() === key;
+  const callerDiscordId = cleanText(session?.discordId || body?.discordId, 24);
+  const mappedKey = callerDiscordId
+    ? cleanText(await env.KACHIX_DATA.get(`discord_map:${callerDiscordId}`, "text"), 32).toLowerCase()
+    : "";
+  const profileKey = mappedKey || key;
+  const existing = await env.KACHIX_DATA.get(`profile:${profileKey}`, "json");
+
+  const isSameUser =
+    String(session.sub || "").trim().toLowerCase() === key ||
+    Boolean(!isBotAuth && session.discordId && existing?.discordId && String(existing.discordId) === String(session.discordId));
   const isAdmin = session.role !== "member";
   if (!isBotAuth && !isSameUser && !isAdmin) {
     return jsonResponse({ ok: false, denied: true, error: "You can only edit your own profile." }, 403);
@@ -191,13 +200,6 @@ export async function onRequestPost(context) {
   if (body?.avatar !== undefined && avatar === null) {
     return jsonResponse({ ok: false, error: "Invalid or oversized avatar image." }, 400);
   }
-
-  const callerDiscordId = cleanText(session?.discordId || body?.discordId, 24);
-  const mappedKey = callerDiscordId
-    ? cleanText(await env.KACHIX_DATA.get(`discord_map:${callerDiscordId}`, "text"), 32).toLowerCase()
-    : "";
-  const profileKey = mappedKey || key;
-  const existing = await env.KACHIX_DATA.get(`profile:${profileKey}`, "json");
   if (existing?.discordId && callerDiscordId && existing.discordId !== callerDiscordId && !session?.isFounder) {
     return jsonResponse({ ok: false, denied: true, error: "This profile is linked to a different Discord ID." }, 403);
   }
