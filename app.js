@@ -637,7 +637,7 @@ let GLORY_TRACKER_DATA = [];
 // Hydrate roster & announcements from Cloudflare KV (/api/clan-data) when Discord bot sync is active
 async function loadLiveClanData() {
   try {
-    const res = await fetch("/api/clan-data", { headers: { Accept: "application/json" } });
+    const res = await fetch("/api/clan-data", { cache: "no-store", headers: { Accept: "application/json" } });
     if (!res.ok) return;
     const payload = await res.json();
     if (payload?.ok && payload?.synced && payload.data) {
@@ -2937,8 +2937,12 @@ document.addEventListener("DOMContentLoaded", () => {
       applyAdminRoleOverrides();
       if (typeof renderRoster === "function") renderRoster();
       if (typeof renderLeadership === "function") renderLeadership();
-      renderSyncedAnnouncements("announcementsList", _kxRawAnnouncements.announcementsList);
-      renderSyncedAnnouncements("subAnnouncementsList", _kxRawAnnouncements.subAnnouncementsList);
+      if (_kxRawAnnouncements.announcementsList.length) {
+        renderSyncedAnnouncements("announcementsList", _kxRawAnnouncements.announcementsList);
+      }
+      if (_kxRawAnnouncements.subAnnouncementsList.length) {
+        renderSyncedAnnouncements("subAnnouncementsList", _kxRawAnnouncements.subAnnouncementsList);
+      }
       window.dispatchEvent(new CustomEvent("kachix:profiles-hydrated"));
     } catch {
       // Non-fatal
