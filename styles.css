@@ -5737,7 +5737,36 @@ body.wallpaper-mode .corner-music-player {
   }
 
   .kx-oauth-row {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+
+  .kx-crop-stage {
+    height: 210px;
+  }
+
+  .kx-crop-frame.is-avatar {
+    width: 160px;
+    height: 160px;
+  }
+
+  .kx-vault-glory-controls {
+    width: 100%;
+  }
+
+  .kx-vault-glory-controls input {
+    width: 100%;
+  }
+
+  .section-tryouts,
+  .section-announcements,
+  .section-members-only {
+    padding-top: 94px !important;
+    padding-bottom: 72px;
+  }
+
+  .hub-tryouts-wide {
+    padding: 20px 16px;
+    gap: 20px;
   }
 
   .kx-admin-row {
@@ -6160,8 +6189,23 @@ body.wallpaper-mode .corner-music-player {
 }
 
 /* Members Only spacing & Glory Tracker sub-tab */
+.section-tryouts {
+  padding-top: 120px;
+  padding-bottom: 88px;
+}
+
 .section-members-only {
   padding-bottom: 96px;
+}
+
+@media (max-width: 480px) {
+  #navSignInLabel {
+    max-width: 125px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    vertical-align: middle;
+  }
 }
 
 .kx-vault-tabs {

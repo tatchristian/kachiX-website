@@ -2530,6 +2530,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  document.querySelectorAll('a[href="#clan-hub"]').forEach(link => {
+    if (link.dataset.mainTab) return;
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      activateMainTab("clan-hub");
+    });
+  });
+
   document.querySelectorAll('a[href="#tryouts"]').forEach(link => {
     if (link.dataset.mainTab) return;
     link.addEventListener("click", e => {
