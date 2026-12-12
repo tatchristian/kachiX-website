@@ -2680,21 +2680,22 @@ function applyAdminRoleOverrides() {
   });
 
   const overrides = getAdminRoleOverrides();
-  Object.entries(overrides).forEach(([uname, entry]) => {
+  Object.entries(overrides).forEach(([key, entry]) => {
+    const entryId = String(entry?.id || (/^\d{15,20}$/.test(key) ? key : ""));
+    const displayName = String(entry?.name || key);
     const alreadyExists = merged.some(p =>
-      p.name.toLowerCase() === uname ||
-      (entry?.id && String(p?.id || "") === String(entry.id)) ||
-      (entry?.discord && String(p?.discord || "").trim().toLowerCase() === String(entry.discord).trim().toLowerCase())
+      (entryId && String(p?.id || "") === entryId) ||
+      p.name.toLowerCase() === displayName.toLowerCase()
     );
-    if (!revokedSet.has(uname) && !alreadyExists) {
+    if (!revokedSet.has(displayName.toLowerCase()) && !alreadyExists) {
       const divCode = String(entry?.qiRank || "Q-4 | QI-Awakening").split(" | ")[0];
       const staffRole = entry?.staffRole || "Member";
       merged.push({
-        id: entry?.id || String(merged.length + 1),
-        name: uname,
+        id: entryId || String(merged.length + 1),
+        name: displayName,
         role: `${staffRole} | ${divCode}`,
         division: divCode,
-        discord: entry?.discord || `@${uname}`,
+        discord: entry?.discord || `@${displayName}`,
         kd: "-",
         winRate: "-",
         weapon: "Void Katana",
@@ -2730,7 +2731,7 @@ function applyAdminRoleOverrides() {
 
   const active = deduped;
   active.forEach(player => {
-    const entry = overrides[player.name.toLowerCase()];
+    const entry = overrides[String(player.id || "")] || overrides[player.name.toLowerCase()];
     if (entry) {
       player.badge = entry.qiRank;
       player.division = entry.qiRank.split(" | ")[0];

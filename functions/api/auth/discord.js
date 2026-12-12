@@ -178,8 +178,13 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
       if (matchedQi) {
         const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
         const roleOverrides = gov.roleOverrides && typeof gov.roleOverrides === "object" ? gov.roleOverrides : {};
-        const prev = roleOverrides[lowerName] || {};
-        roleOverrides[lowerName] = {
+        const idKey = String(discordUserId);
+        const prev = roleOverrides[idKey] || roleOverrides[lowerName] || {};
+        if (roleOverrides[lowerName]) delete roleOverrides[lowerName];
+        roleOverrides[idKey] = {
+          id: idKey,
+          name: username,
+          discord: `@${discordUsername}`,
           staffRole: prev.staffRole || (isFounder ? "Leader" : "Member"),
           qiRank: matchedQi.label
         };

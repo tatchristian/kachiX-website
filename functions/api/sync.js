@@ -151,18 +151,21 @@ export async function onRequestPost(context) {
         const qDiscordLower = qDiscord.toLowerCase();
         const qCode = cleanStr(q?.code, 8);
         const qLabel = cleanStr(q?.label, 40);
-        if (!qName || !qCode || !qLabel) continue;
-        const k = qName.toLowerCase();
+        if (!qId || !qCode || !qLabel) continue;
+        const k = qId;
         const qDiscordBare = qDiscordLower.replace(/^@+/, "");
-        const prev = roleOverrides[k] || {};
-        // Remove any stale alias keys in roleOverrides pointing to the same Discord ID, @handle, or bare username
+        const qNameLower = qName.toLowerCase();
+        const prev = roleOverrides[k] || roleOverrides[qDiscordBare] || roleOverrides[qNameLower] || {};
+        // Remove any legacy name-based alias keys pointing to this Discord user
         for (const existingKey of Object.keys(roleOverrides)) {
           if (existingKey === k) continue;
           const ev = roleOverrides[existingKey];
+          const ekLower = existingKey.toLowerCase();
           if (
-            (qId && ev?.id === qId) ||
+            ev?.id === qId ||
             (qDiscordLower && String(ev?.discord || "").toLowerCase() === qDiscordLower) ||
-            (qDiscordBare && existingKey.toLowerCase() === qDiscordBare)
+            (qDiscordBare && ekLower === qDiscordBare) ||
+            (qNameLower && ekLower === qNameLower)
           ) {
             if ((!prev.staffRole || prev.staffRole === "Member") && ev?.staffRole && ev.staffRole !== "Member") {
               prev.staffRole = ev.staffRole;
@@ -171,22 +174,20 @@ export async function onRequestPost(context) {
           }
         }
         roleOverrides[k] = {
+          id: qId,
+          name: qName || qDiscordBare,
+          discord: qDiscord,
           staffRole: prev.staffRole || "Member",
-          qiRank: qLabel,
-          ...(qId ? { id: qId } : {}),
-          ...(qDiscord ? { discord: qDiscord } : {})
+          qiRank: qLabel
         };
         nextRoster = nextRoster.map(p => {
-          const match =
-            (qId && String(p?.id || "") === qId) ||
-            String(p?.name || "").trim().toLowerCase() === k ||
-            (qDiscordLower && String(p?.discord || "").trim().toLowerCase() === qDiscordLower);
+          const match = String(p?.id || "") === qId;
           return match
             ? {
                 ...p,
+                id: qId,
                 division: qCode,
                 badge: qLabel,
-                ...(qId ? { id: qId } : {}),
                 ...(qDiscord ? { discord: qDiscord } : {})
               }
             : p;
@@ -224,12 +225,21 @@ export async function onRequestPost(context) {
         });
         if (gov.autoMembers.length !== prevLen) govDirty = true;
       }
-      if (gov.roleOverrides && typeof gov.roleOverrides === "object" && activeNameSet && activeNameSet.size > 0) {
+      if (gov.roleOverrides && typeof gov.roleOverrides === "object") {
         const rosterNames = new Set(nextRoster.map(p => String(p?.name || "").trim().toLowerCase()).filter(Boolean));
         for (const key of Object.keys(gov.roleOverrides)) {
-          if (!activeNameSet.has(key.toLowerCase()) && !rosterNames.has(key.toLowerCase())) {
-            delete gov.roleOverrides[key];
-            govDirty = true;
+          const ev = gov.roleOverrides[key];
+          const eid = String(ev?.id || (/^\d{17,20}$/.test(key) ? key : "")).trim();
+          if (eid && /^\d{17,20}$/.test(eid)) {
+            if (!activeIdSet.has(eid)) {
+              delete gov.roleOverrides[key];
+              govDirty = true;
+            }
+          } else if (activeNameSet && activeNameSet.size > 0) {
+            if (!activeNameSet.has(key.toLowerCase()) && !rosterNames.has(key.toLowerCase())) {
+              delete gov.roleOverrides[key];
+              govDirty = true;
+            }
           }
         }
       }
