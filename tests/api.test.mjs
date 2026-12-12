@@ -231,11 +231,21 @@ test("sync.js updates member display name and @username by discord ID and profil
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ username: "Mike Barnes", discordUsername: "peaceenjoyer123", status: "Ready" }),
+      body: JSON.stringify({
+        username: "Mike Barnes",
+        discordUsername: "peaceenjoyer123",
+        status: "Ready",
+        elo: 9999,
+        wins: 99999,
+        inGameRank: "Fake Rank",
+      }),
     }),
     env: { ADMIN_SESSION_SECRET: secret, KACHIX_DATA: kv },
   });
   assert.equal(profRes.status, 200);
   assert.equal(kv._dump("profile:mike barnes").username, "Mike Barnes");
   assert.equal(kv._dump("profile:mike barnes").discord, "@peaceenjoyer123");
+  assert.equal(kv._dump("profile:mike barnes").elo, null);
+  assert.equal(kv._dump("profile:mike barnes").wins, null);
+  assert.equal(kv._dump("profile:mike barnes").inGameRank, "");
 });

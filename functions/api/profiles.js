@@ -234,10 +234,15 @@ export async function onRequestPost(context) {
   const shareWithWebsite = body?.shareWithWebsite !== undefined
     ? Boolean(body.shareWithWebsite)
     : (existingObj.shareWithWebsite !== undefined ? Boolean(existingObj.shareWithWebsite) : true);
-  const elo = cleanOptionalInt(body?.elo, 0, 10000, existingObj.elo ?? null);
-  const wins = cleanOptionalInt(body?.wins, 0, 100000, existingObj.wins ?? null);
-  const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existingObj.inGameRank || "");
-  const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existingObj.streak || "");
+  const canEditVerifiedStats = Boolean(isBotAuth || isAdmin || session?.isFounder);
+  const elo = canEditVerifiedStats ? cleanOptionalInt(body?.elo, 0, 10000, existingObj.elo ?? null) : (existingObj.elo ?? null);
+  const wins = canEditVerifiedStats ? cleanOptionalInt(body?.wins, 0, 100000, existingObj.wins ?? null) : (existingObj.wins ?? null);
+  const inGameRank = canEditVerifiedStats && body?.inGameRank !== undefined
+    ? cleanText(body.inGameRank, 24)
+    : (existingObj.inGameRank || "");
+  const streak = canEditVerifiedStats && body?.streak !== undefined
+    ? cleanText(body.streak, 16)
+    : (existingObj.streak || "");
   const discordId = cleanText(body?.discordId || session.discordId || existingObj.discordId, 24);
   const discordHandle = body?.discordUsername ? `@${cleanText(body.discordUsername, 32).replace(/^@+/, "")}` : (existingObj.discord || "");
 

@@ -5051,14 +5051,95 @@ body.wallpaper-mode .corner-music-player {
 }
 
 .kx-editor-input-row input,
-.kx-editor-row-2 input {
+.kx-editor-row-2 input,
+.kx-editor-group input:not([type="checkbox"]):not([type="file"]) {
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 5px;
+  padding: 9px 12px;
+  border-radius: 6px;
   background: #0e0e14;
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ffffff;
   font-size: 0.78rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kx-editor-group input:not([type="checkbox"]):not([type="file"])::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.kx-editor-group input:not([type="checkbox"]):not([type="file"]):focus {
+  outline: none;
+  border-color: rgba(239, 35, 60, 0.6);
+  box-shadow: 0 0 0 2px rgba(239, 35, 60, 0.14);
+}
+
+.kx-roblox-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.kx-roblox-input-icon {
+  position: absolute;
+  left: 11px;
+  color: rgba(239, 35, 60, 0.85);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.kx-roblox-input-wrap input {
+  padding-left: 34px !important;
+}
+
+.kx-field-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.48);
+  line-height: 1.45;
+}
+
+.kx-field-note code {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fca5a5;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+}
+
+.kx-vault-verified-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kx-verified-stat-box {
+  background: rgba(14, 14, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kx-verified-stat-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 700;
+}
+
+.kx-verified-stat-val {
+  font-size: 0.86rem;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .kx-vault-verified-stats {
+    grid-template-columns: 1fr;
+  }
 }
 
 .kx-upload-btn {

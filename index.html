@@ -81,7 +81,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=3.0">
+  <link rel="stylesheet" href="styles.css?v=3.1">
 </head>
 <body>
   <!-- Accessible Skip Navigation Link (WCAG 2.1 AA) -->
@@ -675,23 +675,32 @@
 
             <div class="kx-editor-group">
               <label for="vaultRobloxUrl">ROBLOX PROFILE LINK (OPTIONAL)</label>
-              <input type="url" id="vaultRobloxUrl" maxlength="160" placeholder="https://www.roblox.com/users/123456/profile" autocomplete="off" spellcheck="false">
-            </div>
-
-            <div class="kx-editor-row-2">
-              <div class="kx-editor-group">
-                <label for="vaultEloInput">IN-GAME ELO</label>
-                <input type="number" id="vaultEloInput" min="0" max="10000" placeholder="e.g. 1450">
+              <div class="kx-roblox-input-wrap">
+                <span class="kx-roblox-input-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                </span>
+                <input type="url" id="vaultRobloxUrl" maxlength="160" placeholder="https://www.roblox.com/users/123456/profile" autocomplete="off" spellcheck="false">
               </div>
-              <div class="kx-editor-group">
-                <label for="vaultRankInput">IN-GAME RANK</label>
-                <input type="text" id="vaultRankInput" maxlength="24" placeholder="e.g. S+ / Master" autocomplete="off">
-              </div>
+              <span class="kx-field-note">Links the "See Roblox Profile" button on your roster card.</span>
             </div>
 
             <div class="kx-editor-group">
-              <label for="vaultWinsInput">LIFETIME WINS</label>
-              <input type="number" id="vaultWinsInput" min="0" max="100000" placeholder="e.g. 2446">
+              <label>VERIFIED IN-GAME STATS (SCREENSHOT LOCKED)</label>
+              <div class="kx-vault-verified-stats">
+                <div class="kx-verified-stat-box">
+                  <span class="kx-verified-stat-label">IN-GAME ELO</span>
+                  <strong class="kx-verified-stat-val" id="vaultVerifiedElo">—</strong>
+                </div>
+                <div class="kx-verified-stat-box">
+                  <span class="kx-verified-stat-label">IN-GAME RANK</span>
+                  <strong class="kx-verified-stat-val" id="vaultVerifiedRank">—</strong>
+                </div>
+                <div class="kx-verified-stat-box">
+                  <span class="kx-verified-stat-label">LIFETIME WINS</span>
+                  <strong class="kx-verified-stat-val" id="vaultVerifiedWins">—</strong>
+                </div>
+              </div>
+              <span class="kx-field-note">To update ELO, rank, or wins, drop a profile screenshot in Discord (<code>/set-stats</code> or the stats proof channel) for staff verification.</span>
             </div>
 
             <div class="kx-editor-group" style="display:flex;align-items:center;gap:10px;margin-top:4px;">
@@ -1792,7 +1801,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=4.0"></script>
+  <script src="app.js?v=4.1"></script>
 
 </body>
 </html>

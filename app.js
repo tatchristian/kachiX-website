@@ -2076,13 +2076,23 @@ function setupMemberAuthAndProfiles() {
     if (vaultWeaponInput) vaultWeaponInput.value = weapon;
     const vaultRobloxInput = document.getElementById("vaultRobloxUrl");
     if (vaultRobloxInput) vaultRobloxInput.value = overrides.robloxUrl || "";
-    const vaultEloInput = document.getElementById("vaultEloInput");
-    const vaultRankInput = document.getElementById("vaultRankInput");
-    const vaultWinsInput = document.getElementById("vaultWinsInput");
+    const vaultVerifiedElo = document.getElementById("vaultVerifiedElo");
+    const vaultVerifiedRank = document.getElementById("vaultVerifiedRank");
+    const vaultVerifiedWins = document.getElementById("vaultVerifiedWins");
     const vaultShareInput = document.getElementById("vaultShareWebsite");
-    if (vaultEloInput) vaultEloInput.value = overrides.elo ?? "";
-    if (vaultRankInput) vaultRankInput.value = overrides.inGameRank || "";
-    if (vaultWinsInput) vaultWinsInput.value = overrides.wins ?? "";
+    if (vaultVerifiedElo) {
+      vaultVerifiedElo.textContent = overrides.elo !== undefined && overrides.elo !== null
+        ? String(overrides.elo)
+        : "—";
+    }
+    if (vaultVerifiedRank) {
+      vaultVerifiedRank.textContent = overrides.inGameRank || "—";
+    }
+    if (vaultVerifiedWins) {
+      vaultVerifiedWins.textContent = overrides.wins !== undefined && overrides.wins !== null
+        ? `${Number(overrides.wins).toLocaleString()}W`
+        : "—";
+    }
     if (vaultShareInput) vaultShareInput.checked = overrides.shareWithWebsite !== false;
     syncPresetSelection(
       vaultBannerPresets,
@@ -2180,9 +2190,6 @@ function setupMemberAuthAndProfiles() {
       triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Roblox link must start with https://www.roblox.com/.");
       return;
     }
-    const rawElo = (document.getElementById("vaultEloInput")?.value || "").trim();
-    const rawWins = (document.getElementById("vaultWinsInput")?.value || "").trim();
-    const rawInGameRank = (document.getElementById("vaultRankInput")?.value || "").trim();
     const shareWithWebsite = document.getElementById("vaultShareWebsite")?.checked !== false;
 
     const saved = saveProfileOverride(
@@ -2193,9 +2200,6 @@ function setupMemberAuthAndProfiles() {
         status: finalStatus,
         weapon: finalWeapon,
         robloxUrl: rawRobloxUrl,
-        elo: rawElo === "" ? null : Number(rawElo),
-        wins: rawWins === "" ? null : Number(rawWins),
-        inGameRank: rawInGameRank,
         shareWithWebsite
       },
       msg => triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, msg)
