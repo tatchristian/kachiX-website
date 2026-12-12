@@ -2783,6 +2783,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderScrimLogs() {
     const logs = getScrimLogs();
+    const rateEl = document.getElementById("statWarRate");
+    const recEl = document.getElementById("statWarRecord");
+    if (rateEl && recEl) {
+      const wins = logs.filter(i => String(i?.result || "").toUpperCase() === "W").length;
+      const losses = logs.filter(i => String(i?.result || "").toUpperCase() === "L").length;
+      const total = wins + losses;
+      rateEl.textContent = total > 0 ? `${((wins / total) * 100).toFixed(1)}% WR` : "—";
+      recEl.textContent = `${wins}W – ${losses}L Season 2026`;
+    }
     const listEl = document.getElementById("scrimMatchList");
     if (listEl) {
       if (!logs.length) {

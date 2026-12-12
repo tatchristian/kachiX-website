@@ -3601,10 +3601,27 @@ header, main, footer, .navbar, .ticker-section, .hero, .clan-hub-section, .conta
   color: #cbd5e1;
 }
 
-.hub-tryouts-compact {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.clan-hub-top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.hub-tryouts-wide {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 900px) {
+  .clan-hub-top-row,
+  .hub-tryouts-wide {
+    grid-template-columns: 1fr;
+  }
 }
 
 .kx-admin-tabs {
