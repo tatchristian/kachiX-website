@@ -234,7 +234,6 @@ export async function onRequestPost(context) {
     : (existingObj.shareWithWebsite !== undefined ? Boolean(existingObj.shareWithWebsite) : true);
   const elo = cleanOptionalInt(body?.elo, 0, 10000, existingObj.elo ?? null);
   const wins = cleanOptionalInt(body?.wins, 0, 100000, existingObj.wins ?? null);
-  const losses = cleanOptionalInt(body?.losses, 0, 100000, existingObj.losses ?? null);
   const inGameRank = body?.inGameRank !== undefined ? cleanText(body.inGameRank, 24) : (existingObj.inGameRank || "");
   const streak = body?.streak !== undefined ? cleanText(body.streak, 16) : (existingObj.streak || "");
   const discordId = cleanText(body?.discordId || session.discordId || existingObj.discordId, 24);
@@ -250,7 +249,6 @@ export async function onRequestPost(context) {
     robloxUrl,
     elo,
     wins,
-    losses,
     inGameRank,
     streak,
     discord: discordHandle || existingObj.discord,
@@ -277,9 +275,7 @@ export async function onRequestPost(context) {
       String(p?.name || "").trim().toLowerCase() === key ||
       (discordHandle && String(p?.discord || "").trim().toLowerCase() === discordHandle.toLowerCase());
     const existingMember = roster.find(matchesUser);
-    const totalGames = (wins ?? 0) + (losses ?? 0);
-    const computedWr = totalGames > 0 ? `${((wins / totalGames) * 100).toFixed(1)}%` : "-";
-    const computedRecord = (wins !== null && losses !== null) ? `${wins}W-${losses}L` : "-";
+    const computedWins = wins !== null ? `${wins.toLocaleString()}W` : "-";
 
     if (!shareWithWebsite) {
       roster = roster.filter(p => !matchesUser(p));
@@ -290,9 +286,9 @@ export async function onRequestPost(context) {
         role: session.isFounder ? "Founder" : "Verified Member",
         division: "Q-4",
         discord: discordHandle || `@${username}`,
-        kd: elo !== null ? String(elo) : computedRecord,
+        kd: elo !== null ? String(elo) : computedWins,
         glory: elo ?? 0,
-        winRate: computedWr,
+        winRate: computedWins,
         weapon: updated.weapon || "Void Katana",
         badge: inGameRank || "Verified",
         isLeader: Boolean(session.isFounder)
@@ -306,7 +302,7 @@ export async function onRequestPost(context) {
         existingMember.elo = elo;
         existingMember.kd = String(elo);
       }
-      if (totalGames > 0) existingMember.winRate = computedWr;
+      if (wins !== null) existingMember.winRate = computedWins;
       if (inGameRank) existingMember.inGameRank = inGameRank;
       // Drop any duplicate rows for the same discordId/@discord
       roster = roster.filter(p => p === existingMember || !matchesUser(p));

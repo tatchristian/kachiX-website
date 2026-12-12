@@ -220,10 +220,9 @@ function renderRoster() {
     const displayBadge = govEntry ? govEntry.qiRank : (player.badge || "Elite");
     const displayWeapon = override?.weapon || player.weapon || "Main";
     const hasElo = override?.elo !== undefined && override?.elo !== null;
-    const hasRecord = override?.wins !== undefined && override?.wins !== null && override?.losses !== undefined && override?.losses !== null;
-    const totalG = hasRecord ? (Number(override.wins) + Number(override.losses)) : 0;
-    const displayKd = hasElo ? `ELO ${override.elo}` : (hasRecord ? `${override.wins}W-${override.losses}L` : player.kd);
-    const displayWr = totalG > 0 ? `${((Number(override.wins) / totalG) * 100).toFixed(1)}%` : player.winRate;
+    const hasWins = override?.wins !== undefined && override?.wins !== null;
+    const displayKd = hasElo ? `ELO ${override.elo}` : (hasWins ? `${Number(override.wins).toLocaleString()}W` : player.kd);
+    const displayWr = hasWins ? `${Number(override.wins).toLocaleString()}W` : player.winRate;
     const displayRankTag = override?.inGameRank ? `${override.inGameRank} | ` : "";
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
@@ -1853,16 +1852,15 @@ function setupMemberAuthAndProfiles() {
       : (playerObj?.division ? `${playerObj.division.toUpperCase()} TIER` : "S TIER");
     profileLinkedPill.textContent = session?.provider ? `${session.provider.toUpperCase()} LINKED` : "LOCAL SESSION";
 
-    const hasRec = overrides.wins !== undefined && overrides.wins !== null && overrides.losses !== undefined && overrides.losses !== null;
-    const totalMatches = hasRec ? Number(overrides.wins) + Number(overrides.losses) : 0;
-    profileWinrateVal.textContent = totalMatches > 0
-      ? `${((Number(overrides.wins) / totalMatches) * 100).toFixed(1)}%`
+    const hasWins = overrides.wins !== undefined && overrides.wins !== null;
+    profileWinrateVal.textContent = hasWins
+      ? `${Number(overrides.wins).toLocaleString()}W`
       : (playerObj?.winRate && playerObj.winRate !== "-" ? playerObj.winRate : "—");
     profileEloVal.textContent = overrides.elo !== undefined && overrides.elo !== null
       ? String(overrides.elo)
       : (playerObj?.elo !== undefined ? String(playerObj.elo) : "—");
-    profileRecordVal.textContent = hasRec
-      ? `${overrides.wins}W-${overrides.losses}L`
+    profileRecordVal.textContent = hasWins
+      ? Number(overrides.wins).toLocaleString()
       : (playerObj?.record || "—");
     profileStreakVal.textContent = overrides.streak || playerObj?.streak || "—";
     profileBestStreakVal.textContent = overrides.inGameRank || playerObj?.bestStreak || "—";
@@ -2033,12 +2031,10 @@ function setupMemberAuthAndProfiles() {
     const vaultEloInput = document.getElementById("vaultEloInput");
     const vaultRankInput = document.getElementById("vaultRankInput");
     const vaultWinsInput = document.getElementById("vaultWinsInput");
-    const vaultLossesInput = document.getElementById("vaultLossesInput");
     const vaultShareInput = document.getElementById("vaultShareWebsite");
     if (vaultEloInput) vaultEloInput.value = overrides.elo ?? "";
     if (vaultRankInput) vaultRankInput.value = overrides.inGameRank || "";
     if (vaultWinsInput) vaultWinsInput.value = overrides.wins ?? "";
-    if (vaultLossesInput) vaultLossesInput.value = overrides.losses ?? "";
     if (vaultShareInput) vaultShareInput.checked = overrides.shareWithWebsite !== false;
     syncPresetSelection(
       vaultBannerPresets,
@@ -2138,7 +2134,6 @@ function setupMemberAuthAndProfiles() {
     }
     const rawElo = (document.getElementById("vaultEloInput")?.value || "").trim();
     const rawWins = (document.getElementById("vaultWinsInput")?.value || "").trim();
-    const rawLosses = (document.getElementById("vaultLossesInput")?.value || "").trim();
     const rawInGameRank = (document.getElementById("vaultRankInput")?.value || "").trim();
     const shareWithWebsite = document.getElementById("vaultShareWebsite")?.checked !== false;
 
@@ -2152,7 +2147,6 @@ function setupMemberAuthAndProfiles() {
         robloxUrl: rawRobloxUrl,
         elo: rawElo === "" ? null : Number(rawElo),
         wins: rawWins === "" ? null : Number(rawWins),
-        losses: rawLosses === "" ? null : Number(rawLosses),
         inGameRank: rawInGameRank,
         shareWithWebsite
       },
