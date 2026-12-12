@@ -168,14 +168,44 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Prune roster & KV profiles for members who were banned or lost the Clan Member role
+    // Prune roster, admin_governance, & KV profiles for members who were banned or lost the Clan Member role
     let prunedProfilesCount = 0;
     if (Array.isArray(body.activeMemberIds) && body.activeMemberIds.length > 0 && typeof env.KACHIX_DATA.get === "function") {
       const activeIdSet = new Set(body.activeMemberIds.map(x => cleanStr(x, 24)).filter(Boolean));
+      const activeNameSet = Array.isArray(body.activeMemberNames)
+        ? new Set(body.activeMemberNames.map(x => cleanStr(x, 40).toLowerCase()).filter(Boolean))
+        : null;
+
       nextRoster = nextRoster.filter(p => {
         const pid = String(p?.id || "").trim();
         return !/^\d{17,20}$/.test(pid) || activeIdSet.has(pid);
       });
+
+      const gov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
+      let govDirty = false;
+      if (Array.isArray(gov.autoMembers)) {
+        const prevLen = gov.autoMembers.length;
+        gov.autoMembers = gov.autoMembers.filter(m => {
+          const mid = String(m?.id || "").trim();
+          const mname = String(m?.name || "").trim().toLowerCase();
+          if (/^\d{17,20}$/.test(mid)) return activeIdSet.has(mid);
+          if (activeNameSet && activeNameSet.size > 0 && mname) return activeNameSet.has(mname);
+          return true;
+        });
+        if (gov.autoMembers.length !== prevLen) govDirty = true;
+      }
+      if (gov.roleOverrides && typeof gov.roleOverrides === "object" && activeNameSet && activeNameSet.size > 0) {
+        const rosterNames = new Set(nextRoster.map(p => String(p?.name || "").trim().toLowerCase()).filter(Boolean));
+        for (const key of Object.keys(gov.roleOverrides)) {
+          if (!activeNameSet.has(key.toLowerCase()) && !rosterNames.has(key.toLowerCase())) {
+            delete gov.roleOverrides[key];
+            govDirty = true;
+          }
+        }
+      }
+      if (govDirty) {
+        await env.KACHIX_DATA.put("admin_governance", JSON.stringify({ ...gov, updatedAt: new Date().toISOString() }));
+      }
 
       const profIndex = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
       if (Array.isArray(profIndex) && profIndex.length > 0) {
