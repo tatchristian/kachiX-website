@@ -154,6 +154,15 @@ export async function onRequestPost(context) {
         if (!qName || !qCode || !qLabel) continue;
         const k = qName.toLowerCase();
         const prev = roleOverrides[k] || {};
+        // Remove any stale alias keys in roleOverrides pointing to the same Discord ID or @handle
+        for (const existingKey of Object.keys(roleOverrides)) {
+          if (existingKey === k) continue;
+          const ev = roleOverrides[existingKey];
+          if ((qId && ev?.id === qId) || (qDiscordLower && String(ev?.discord || "").toLowerCase() === qDiscordLower)) {
+            if (!prev.staffRole && ev?.staffRole && ev.staffRole !== "Member") prev.staffRole = ev.staffRole;
+            delete roleOverrides[existingKey];
+          }
+        }
         roleOverrides[k] = {
           staffRole: prev.staffRole || "Member",
           qiRank: qLabel,

@@ -2681,7 +2681,12 @@ function applyAdminRoleOverrides() {
 
   const overrides = getAdminRoleOverrides();
   Object.entries(overrides).forEach(([uname, entry]) => {
-    if (!revokedSet.has(uname) && !merged.some(p => p.name.toLowerCase() === uname)) {
+    const alreadyExists = merged.some(p =>
+      p.name.toLowerCase() === uname ||
+      (entry?.id && String(p?.id || "") === String(entry.id)) ||
+      (entry?.discord && String(p?.discord || "").trim().toLowerCase() === String(entry.discord).trim().toLowerCase())
+    );
+    if (!revokedSet.has(uname) && !alreadyExists) {
       const divCode = String(entry?.qiRank || "Q-4 | QI-Awakening").split(" | ")[0];
       const staffRole = entry?.staffRole || "Member";
       merged.push({
