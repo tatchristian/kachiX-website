@@ -2660,50 +2660,23 @@ function getAdminRoleOverrides() {
 
 function applyAdminRoleOverrides() {
   if (typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const revokedSet = new Set(getRevokedMembers().map(n => String(n).toLowerCase()));
-  const custom = getCustomMembers();
   const baseSource = Array.isArray(LIVE_CLAN_ROSTER) && LIVE_CLAN_ROSTER.length
     ? LIVE_CLAN_ROSTER
-    : BASE_ROSTER_SNAPSHOT;
+    : (isLocal ? BASE_ROSTER_SNAPSHOT : []);
   const merged = baseSource.map(p => ({ ...p }));
 
-  BASE_ROSTER_SNAPSHOT.forEach(b => {
-    if (!merged.some(p => p.name.toLowerCase() === b.name.toLowerCase())) {
-      merged.push({ ...b });
-    }
-  });
-
-  custom.forEach(c => {
-    if (!merged.some(p => p.name.toLowerCase() === c.name.toLowerCase())) {
-      merged.push({ ...c });
-    }
-  });
+  if (isLocal) {
+    const custom = getCustomMembers();
+    custom.forEach(c => {
+      if (!merged.some(p => p.name.toLowerCase() === c.name.toLowerCase())) {
+        merged.push({ ...c });
+      }
+    });
+  }
 
   const overrides = getAdminRoleOverrides();
-  Object.entries(overrides).forEach(([key, entry]) => {
-    const entryId = String(entry?.id || (/^\d{15,20}$/.test(key) ? key : ""));
-    const displayName = String(entry?.name || key);
-    const alreadyExists = merged.some(p =>
-      (entryId && String(p?.id || "") === entryId) ||
-      p.name.toLowerCase() === displayName.toLowerCase()
-    );
-    if (!revokedSet.has(displayName.toLowerCase()) && !alreadyExists) {
-      const divCode = String(entry?.qiRank || "Q-4 | QI-Awakening").split(" | ")[0];
-      const staffRole = entry?.staffRole || "Member";
-      merged.push({
-        id: entryId || String(merged.length + 1),
-        name: displayName,
-        role: `${staffRole} | ${divCode}`,
-        division: divCode,
-        discord: entry?.discord || `@${displayName}`,
-        kd: "-",
-        winRate: "-",
-        weapon: "Void Katana",
-        badge: entry?.qiRank || "Q-4 | QI-Awakening",
-        isLeader: staffRole === "Leader" || staffRole === "Co-Leader"
-      });
-    }
-  });
 
   const seenKeys = new Map();
   const deduped = [];
