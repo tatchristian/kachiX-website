@@ -2398,6 +2398,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const mainNavLinks = document.querySelectorAll(".nav-links .nav-link[data-main-tab]");
   const subTabIds = ["about", "leadership", "tryouts"];
   let currentSubTab = "about";
+  let currentMainTab = "clan-hub";
+
+  function syncShrineBackdropState() {
+    const backdrop = document.getElementById("shrineBackdrop");
+    if (!backdrop || backdrop.hidden) return;
+    if (currentMainTab === "announcements" || currentMainTab === "roster") {
+      backdrop.style.setProperty("--shrine-fade", "1");
+      backdrop.classList.add("is-faded");
+      return;
+    }
+    const progress = Math.min(1, Math.max(0, (window.scrollY - 60) / 320));
+    backdrop.style.setProperty("--shrine-fade", progress.toFixed(3));
+    backdrop.classList.toggle("is-faded", progress >= 0.99);
+  }
 
   function activateSubTab(targetId) {
     if (!subTabIds.includes(targetId)) return;
@@ -2415,6 +2429,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function activateMainTab(mainId) {
+    currentMainTab = mainId;
     mainNavLinks.forEach(link => {
       link.classList.toggle("active", link.dataset.mainTab === mainId);
     });
@@ -2434,7 +2449,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (subTabWrap) subTabWrap.hidden = !isHub;
     if (shrineBackdrop) {
       shrineBackdrop.hidden = !showBackdrop;
-      shrineBackdrop.classList.toggle("is-faded", mainId === "announcements" || mainId === "roster" || window.scrollY > 180);
     }
     if (announcementsSec) announcementsSec.hidden = mainId !== "announcements";
     if (rosterSec) rosterSec.hidden = mainId !== "roster";
@@ -2449,6 +2463,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+    syncShrineBackdropState();
   }
 
   function triggerTabPleaseLogin(tabEl) {
@@ -2472,12 +2487,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 2000);
   }
 
-  window.addEventListener("scroll", () => {
-    const backdrop = document.getElementById("shrineBackdrop");
-    if (!backdrop || backdrop.hidden) return;
-    const isFadedTab = currentMainTab === "announcements" || currentMainTab === "roster";
-    backdrop.classList.toggle("is-faded", isFadedTab || window.scrollY > 180);
-  }, { passive: true });
+  window.addEventListener("scroll", syncShrineBackdropState, { passive: true });
+  syncShrineBackdropState();
 
   mainNavLinks.forEach(link => {
     link.addEventListener("click", e => {

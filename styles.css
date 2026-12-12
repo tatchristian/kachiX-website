@@ -1745,26 +1745,28 @@ button {
   display: block;
   pointer-events: none;
   transform-origin: center center;
-  transition: filter 0.45s ease, transform 0.45s ease;
+  filter: blur(calc(var(--shrine-fade, 0) * 18px)) brightness(calc(1 - var(--shrine-fade, 0) * 0.38)) saturate(calc(1 - var(--shrine-fade, 0) * 0.05));
+  transform: scale(calc(1 + var(--shrine-fade, 0) * 0.06));
+  transition: filter 0.18s linear, transform 0.18s linear;
 }
 
 #sceneFlowersLayer {
-  transition: opacity 0.35s ease;
+  opacity: calc(1 - var(--shrine-fade, 0));
+  transition: opacity 0.18s linear;
 }
 
-/* Faded Torii + Blood Sun backdrop (on scroll past hero, Announcements, and Roster) */
+/* Faded Torii + Blood Sun backdrop (on Announcements, Roster, or full scroll) */
+.global-shrine-backdrop.is-faded {
+  --shrine-fade: 1;
+}
+
 .global-shrine-backdrop.is-faded .shrine-scene-canvas {
-  filter: blur(18px) brightness(0.62) saturate(0.95);
-  transform: scale(1.06);
+  transition: filter 0.35s ease, transform 0.35s ease;
 }
 
 .global-shrine-backdrop.is-faded #sceneFlowersLayer {
   opacity: 0;
   visibility: hidden;
-}
-
-.global-shrine-backdrop.is-faded .shrine-vignette {
-  background: radial-gradient(circle at 50% 42%, rgba(8, 2, 4, 0.18) 18%, rgba(6, 2, 4, 0.72) 66%, rgba(3, 1, 2, 0.96) 100%);
 }
 
 /* Atmospheric Outer Vignette */
@@ -1773,7 +1775,15 @@ button {
   inset: 0;
   background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(8, 2, 4, 0.45) 80%, rgba(5, 1, 2, 0.8) 100%);
   pointer-events: none;
-  transition: background 0.45s ease;
+}
+
+.shrine-vignette::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(8, 2, 4, 0.18) 18%, rgba(6, 2, 4, 0.72) 66%, rgba(3, 1, 2, 0.96) 100%);
+  opacity: var(--shrine-fade, 0);
+  transition: opacity 0.2s linear;
 }
 
 /* 1. Crimson Blood Sun Corona Pulse & Breathing Animation */
