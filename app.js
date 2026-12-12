@@ -632,6 +632,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 let GLORY_TRACKER_DATA = [];
+let LIVE_CLAN_ROSTER = null;
 
 // Hydrate roster & announcements from Cloudflare KV (/api/clan-data) when Discord bot sync is active
 async function loadLiveClanData() {
@@ -641,7 +642,9 @@ async function loadLiveClanData() {
     const payload = await res.json();
     if (payload?.ok && payload?.synced && payload.data) {
       if (Array.isArray(payload.data.roster) && payload.data.roster.length > 0) {
-        ROSTER_DATA = payload.data.roster;
+        LIVE_CLAN_ROSTER = payload.data.roster.map(p => ({ ...p }));
+        ROSTER_DATA = payload.data.roster.map(p => ({ ...p }));
+        if (typeof applyAdminRoleOverrides === "function") applyAdminRoleOverrides();
         window.dispatchEvent(new CustomEvent("kachix:clan-data-loaded"));
         renderRoster();
         renderLeadership();
@@ -2659,7 +2662,10 @@ function applyAdminRoleOverrides() {
   if (typeof ROSTER_DATA === "undefined" || !Array.isArray(ROSTER_DATA)) return;
   const revokedSet = new Set(getRevokedMembers().map(n => String(n).toLowerCase()));
   const custom = getCustomMembers();
-  const merged = (Array.isArray(ROSTER_DATA) && ROSTER_DATA.length ? ROSTER_DATA : BASE_ROSTER_SNAPSHOT).map(p => ({ ...p }));
+  const baseSource = Array.isArray(LIVE_CLAN_ROSTER) && LIVE_CLAN_ROSTER.length
+    ? LIVE_CLAN_ROSTER
+    : BASE_ROSTER_SNAPSHOT;
+  const merged = baseSource.map(p => ({ ...p }));
 
   BASE_ROSTER_SNAPSHOT.forEach(b => {
     if (!merged.some(p => p.name.toLowerCase() === b.name.toLowerCase())) {
