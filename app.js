@@ -1060,15 +1060,20 @@ function setupScrollspy() {
       return;
     }
 
-    // Force active state on bottom section (Tryouts) when scrolled to page end
+    // Force active state on bottom section (Tryouts) only when Tryouts is standalone
     if (clientHeight + scrollY >= scrollHeight - 60) {
-      setActiveLink("tryouts");
-      return;
+      const tryoutsEl = document.getElementById("tryouts");
+      if (tryoutsEl && !tryoutsEl.hidden && tryoutsEl.classList.contains("is-standalone")) {
+        setActiveLink("tryouts");
+        return;
+      }
     }
 
-    // Reverse check: find lowest section whose top has crossed the trigger line
+    // Reverse check: find lowest visible section whose top has crossed the trigger line
     let currentId = null;
     for (let i = sections.length - 1; i >= 0; i--) {
+      if (sections[i].hidden) continue;
+      if (sections[i].id === "tryouts" && !sections[i].classList.contains("is-standalone")) continue;
       const rect = sections[i].getBoundingClientRect();
       if (rect.top <= triggerPoint) {
         currentId = sections[i].id;
@@ -2473,6 +2478,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const sec = document.getElementById(id);
       if (sec) sec.hidden = id !== targetId;
     });
+    const tryoutsSec = document.getElementById("tryouts");
+    if (tryoutsSec && currentMainTab === "clan-hub") {
+      tryoutsSec.classList.remove("is-standalone");
+      tryoutsSec.hidden = targetId !== "about";
+    }
   }
 
   function activateMainTab(mainId) {
@@ -2498,7 +2508,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (shrineBackdrop) {
       shrineBackdrop.hidden = !showBackdrop;
     }
-    if (tryoutsSec) tryoutsSec.hidden = mainId !== "tryouts";
+    if (tryoutsSec) {
+      const isStandaloneTryouts = mainId === "tryouts";
+      tryoutsSec.classList.toggle("is-standalone", isStandaloneTryouts);
+      tryoutsSec.hidden = !isStandaloneTryouts && !(isHub && currentSubTab === "about");
+    }
     if (announcementsSec) announcementsSec.hidden = mainId !== "announcements";
     if (rosterSec) rosterSec.hidden = mainId !== "roster";
     if (membersOnlySec) membersOnlySec.hidden = mainId !== "members-only";
@@ -2568,6 +2582,14 @@ document.addEventListener("DOMContentLoaded", () => {
         currentSubTab = id;
         activateMainTab("clan-hub");
       }
+    });
+  });
+
+  document.querySelectorAll('a[href="#clan-hub"]').forEach(link => {
+    if (link.dataset.mainTab) return;
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      activateMainTab("clan-hub");
     });
   });
 

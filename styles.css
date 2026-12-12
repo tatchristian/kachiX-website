@@ -5757,10 +5757,15 @@ body.wallpaper-mode .corner-music-player {
     width: 100%;
   }
 
-  .section-tryouts,
+  .section-tryouts.is-standalone,
   .section-announcements,
   .section-members-only {
     padding-top: 94px !important;
+    padding-bottom: 72px;
+  }
+
+  .section-tryouts {
+    padding-top: 12px;
     padding-bottom: 72px;
   }
 
@@ -6188,10 +6193,14 @@ body.wallpaper-mode .corner-music-player {
   gap: 8px;
 }
 
-/* Members Only spacing & Glory Tracker sub-tab */
+/* Members Only & Tryouts spacing */
 .section-tryouts {
-  padding-top: 120px;
+  padding-top: 20px;
   padding-bottom: 88px;
+}
+
+.section-tryouts.is-standalone {
+  padding-top: 120px;
 }
 
 .section-members-only {
