@@ -147,19 +147,33 @@ export async function onRequestPost(context) {
       for (const q of body.qiRanks.slice(0, 150)) {
         const qId = cleanStr(q?.id, 24);
         const qName = cleanStr(q?.name, 32);
-        const qDiscord = cleanStr(q?.discord, 36).toLowerCase();
+        const qDiscord = cleanStr(q?.discord, 36);
+        const qDiscordLower = qDiscord.toLowerCase();
         const qCode = cleanStr(q?.code, 8);
         const qLabel = cleanStr(q?.label, 40);
         if (!qName || !qCode || !qLabel) continue;
         const k = qName.toLowerCase();
         const prev = roleOverrides[k] || {};
-        roleOverrides[k] = { staffRole: prev.staffRole || "Member", qiRank: qLabel };
+        roleOverrides[k] = {
+          staffRole: prev.staffRole || "Member",
+          qiRank: qLabel,
+          ...(qId ? { id: qId } : {}),
+          ...(qDiscord ? { discord: qDiscord } : {})
+        };
         nextRoster = nextRoster.map(p => {
           const match =
             (qId && String(p?.id || "") === qId) ||
             String(p?.name || "").trim().toLowerCase() === k ||
-            (qDiscord && String(p?.discord || "").trim().toLowerCase() === qDiscord);
-          return match ? { ...p, division: qCode, badge: qLabel } : p;
+            (qDiscordLower && String(p?.discord || "").trim().toLowerCase() === qDiscordLower);
+          return match
+            ? {
+                ...p,
+                division: qCode,
+                badge: qLabel,
+                ...(qId ? { id: qId } : {}),
+                ...(qDiscord ? { discord: qDiscord } : {})
+              }
+            : p;
         });
       }
       await env.KACHIX_DATA.put(

@@ -2679,11 +2679,11 @@ function applyAdminRoleOverrides() {
       const divCode = String(entry?.qiRank || "Q-4 | QI-Awakening").split(" | ")[0];
       const staffRole = entry?.staffRole || "Member";
       merged.push({
-        id: String(merged.length + 1),
+        id: entry?.id || String(merged.length + 1),
         name: uname,
         role: `${staffRole} | ${divCode}`,
         division: divCode,
-        discord: `@${uname}`,
+        discord: entry?.discord || `@${uname}`,
         kd: "-",
         winRate: "-",
         weapon: "Void Katana",
@@ -2725,6 +2725,8 @@ function applyAdminRoleOverrides() {
       player.division = entry.qiRank.split(" | ")[0];
       player.role = `${entry.staffRole} | ${entry.qiRank.split(" | ")[0]}`;
       player.isLeader = entry.staffRole === "Leader" || entry.staffRole === "Co-Leader";
+      if (entry.discord) player.discord = entry.discord;
+      if (entry.id && !/^\d{15,20}$/.test(String(player.id || ""))) player.id = entry.id;
     }
   });
 
