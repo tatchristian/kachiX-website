@@ -168,6 +168,37 @@ export async function onRequestPost(context) {
       );
     }
 
+    // Prune roster & KV profiles for members who were banned or lost the Clan Member role
+    let prunedProfilesCount = 0;
+    if (Array.isArray(body.activeMemberIds) && body.activeMemberIds.length > 0 && typeof env.KACHIX_DATA.get === "function") {
+      const activeIdSet = new Set(body.activeMemberIds.map(x => cleanStr(x, 24)).filter(Boolean));
+      nextRoster = nextRoster.filter(p => {
+        const pid = String(p?.id || "").trim();
+        return !/^\d{17,20}$/.test(pid) || activeIdSet.has(pid);
+      });
+
+      const profIndex = (await env.KACHIX_DATA.get("profiles_index", "json")) || [];
+      if (Array.isArray(profIndex) && profIndex.length > 0) {
+        const keptIndex = [];
+        for (const k of profIndex) {
+          const prof = await env.KACHIX_DATA.get(`profile:${k}`, "json");
+          const dId = String(prof?.discordId || "").trim();
+          if (dId && /^\d{17,20}$/.test(dId) && !activeIdSet.has(dId)) {
+            if (typeof env.KACHIX_DATA.delete === "function") {
+              await env.KACHIX_DATA.delete(`profile:${k}`);
+              await env.KACHIX_DATA.delete(`discord_map:${dId}`);
+            }
+            prunedProfilesCount += 1;
+          } else {
+            keptIndex.push(k);
+          }
+        }
+        if (prunedProfilesCount > 0) {
+          await env.KACHIX_DATA.put("profiles_index", JSON.stringify(keptIndex));
+        }
+      }
+    }
+
     const cleanData = {
       updatedAt: new Date().toISOString(),
       roster: nextRoster,
@@ -184,6 +215,7 @@ export async function onRequestPost(context) {
     return jsonResponse({
       ok: true,
       count: cleanData.roster.length,
+      prunedProfilesCount,
       gloryCount: cleanData.gloryTracker.length,
       announcementsCount: cleanData.announcements.length,
       subAnnouncementsCount: cleanData.subAnnouncements.length,
