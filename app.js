@@ -2428,10 +2428,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const shrineBackdrop = document.getElementById("shrineBackdrop");
 
     const isHub = mainId === "clan-hub";
+    const showBackdrop = isHub || mainId === "announcements" || mainId === "roster";
     if (homeSec) homeSec.hidden = !isHub;
     if (hubSec) hubSec.hidden = !isHub;
     if (subTabWrap) subTabWrap.hidden = !isHub;
-    if (shrineBackdrop) shrineBackdrop.hidden = !isHub;
+    if (shrineBackdrop) {
+      shrineBackdrop.hidden = !showBackdrop;
+      shrineBackdrop.classList.toggle("is-faded", mainId === "announcements" || mainId === "roster" || window.scrollY > 180);
+    }
     if (announcementsSec) announcementsSec.hidden = mainId !== "announcements";
     if (rosterSec) rosterSec.hidden = mainId !== "roster";
     if (membersOnlySec) membersOnlySec.hidden = mainId !== "members-only";
@@ -2467,6 +2471,13 @@ document.addEventListener("DOMContentLoaded", () => {
       popout?.remove();
     }, 2000);
   }
+
+  window.addEventListener("scroll", () => {
+    const backdrop = document.getElementById("shrineBackdrop");
+    if (!backdrop || backdrop.hidden) return;
+    const isFadedTab = currentMainTab === "announcements" || currentMainTab === "roster";
+    backdrop.classList.toggle("is-faded", isFadedTab || window.scrollY > 180);
+  }, { passive: true });
 
   mainNavLinks.forEach(link => {
     link.addEventListener("click", e => {

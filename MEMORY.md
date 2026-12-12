@@ -114,10 +114,11 @@
 - Controls:
   - `WARRIOR: [ KNEELING ] [ STANDING ] [ ORIGINAL ]`
   - `MOTION:  [ LIVE ACTION ] [ STATIC ]`
-- Backdrop Container: `#shrineBackdrop` (`.global-shrine-backdrop`)
+- Backdrop Container: `#shrineBackdrop` (`.global-shrine-backdrop`, `position: fixed`)
 - Visual Layers:
   - Base art layer: `assets/shrine-vector.svg` (Pure 1920x1080 scalable vector artwork) / `assets/shrine-original.jpg`
   - Obsidian vignette for AAA text/card readability
+  - `.is-faded` state: blurs & darkens Torii/Blood Sun while hiding `#sceneFlowersLayer`; active on `#clan-hub` scroll (`scrollY > 180`) and permanently on `#announcements` and `#roster` tabs.
   - Luminous solar corona pulse (`.shrine-sun-glow`)
   - Reflective water shimmer (`.shrine-water-shimmer`)
   - Rising crimson embers (`.shrine-ember`)
