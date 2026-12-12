@@ -288,6 +288,7 @@
         <a href="#clan-hub" class="nav-link active" data-main-tab="clan-hub">Clan Hub</a>
         <a href="#announcements" class="nav-link" data-main-tab="announcements">Announcements</a>
         <a href="#roster" class="nav-link" data-main-tab="roster">Roster</a>
+        <a href="#tryouts" class="nav-link" data-main-tab="tryouts">Tryouts</a>
         <a href="#members-only" class="nav-link" data-main-tab="members-only">Members Only</a>
       </nav>
 
@@ -313,6 +314,7 @@
     <a href="#clan-hub" class="mobile-nav-link">Clan Hub</a>
     <a href="#announcements" class="mobile-nav-link">Announcements</a>
     <a href="#roster" class="mobile-nav-link">Roster</a>
+    <a href="#tryouts" class="mobile-nav-link">Tryouts</a>
     <a href="#members-only" class="mobile-nav-link">Members Only</a>
     <button type="button" class="btn btn-secondary-glass" id="mobileSignInBtn" style="margin-top: 8px; width: 100%; justify-content: center;">
       Member Sign In
@@ -421,11 +423,33 @@
         </div>
       </div>
 
-      <!-- Full-Width Balanced Tryouts Card (Join KachiX) -->
-      <div class="glass-panel hub-card tryouts-form-card hub-tryouts-wide" id="tryouts" aria-labelledby="tryoutsSectionTitle">
+      <!-- Clan Code of Conduct Strip (from Video bottom) -->
+      <div class="clan-code-strip">
+        <div class="code-item">
+          <span class="code-num">01</span>
+          <span class="code-title">Respect the banner</span>
+        </div>
+        <div class="code-item">
+          <span class="code-num">02</span>
+          <span class="code-title">Zero cheating</span>
+        </div>
+        <div class="code-item">
+          <span class="code-num">03</span>
+          <span class="code-title">Show up</span>
+        </div>
+        <a href="https://discord.gg/YTVDV3YF6M" target="_blank" rel="noopener noreferrer" class="code-link" aria-label="Read full KachiX code of conduct on Discord">
+          <span>Read full clan code</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- Standalone Tryouts Page -->
+    <section class="container section-tryouts" id="tryouts" aria-labelledby="tryoutsSectionTitle" style="padding-top: 120px; padding-bottom: 88px;" hidden>
+      <div class="glass-panel hub-card tryouts-form-card hub-tryouts-wide">
         <div class="hub-tryouts-head">
           <span class="tryouts-eyebrow">TRYOUTS OPEN</span>
-          <h3 class="tryouts-main-title" id="tryoutsSectionTitle" style="font-size:2rem;margin:8px 0 10px;">Join KachiX</h3>
+          <h2 class="tryouts-main-title" id="tryoutsSectionTitle" style="font-size:2rem;margin:8px 0 10px;">Join KachiX</h2>
           <p class="tryouts-main-desc" style="margin-bottom:18px;">
             Drop your details, we'll review within 48 hours, then see you in the trial scrims. Already applied? Hop in the Discord and ping a captain.
           </p>
@@ -507,29 +531,8 @@
           </form>
         </div>
       </div>
-
-      <!-- Clan Code of Conduct Strip (from Video bottom) -->
-      <div class="clan-code-strip">
-        <div class="code-item">
-          <span class="code-num">01</span>
-          <span class="code-title">Respect the banner</span>
-        </div>
-        <div class="code-item">
-          <span class="code-num">02</span>
-          <span class="code-title">Zero cheating</span>
-        </div>
-        <div class="code-item">
-          <span class="code-num">03</span>
-          <span class="code-title">Show up</span>
-        </div>
-        <a href="https://discord.gg/YTVDV3YF6M" target="_blank" rel="noopener noreferrer" class="code-link" aria-label="Read full KachiX code of conduct on Discord">
-          <span>Read full clan code</span>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-        </a>
-      </div>
     </section>
 
-    <!-- About Section -->
     <!-- Announcements Page (Discord-Linked) -->
     <section class="container section-announcements" id="announcements" aria-labelledby="announcementsTitle" hidden>
       <div class="section-header">
@@ -812,11 +815,12 @@
         <div>
           <h3 class="footer-col-title">Navigation</h3>
           <ul class="footer-col-list">
-            <li><a href="#clan-hub" class="hover-white">Clan Hub & Fixtures</a></li>
-            <li><a href="#about" class="hover-white">About KachiX</a></li>
-            <li><a href="#roster" class="hover-white">Competitive Roster</a></li>
-            <li><a href="#leadership" class="hover-white">Clan Leadership</a></li>
+            <li><a href="#clan-hub" class="hover-white">Clan Hub</a></li>
+            <li><a href="#announcements" class="hover-white">Announcements</a></li>
+            <li><a href="#roster" class="hover-white">Active Roster</a></li>
             <li><a href="#tryouts" class="hover-white">Tryout Auditions</a></li>
+            <li><a href="#leadership" class="hover-white">Clan Leadership</a></li>
+            <li><a href="#about" class="hover-white">About KachiX</a></li>
           </ul>
         </div>
 
@@ -1788,7 +1792,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=3.5"></script>
+  <script src="app.js?v=3.6"></script>
 
 </body>
 </html>

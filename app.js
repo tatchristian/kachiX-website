@@ -192,7 +192,7 @@ function renderRoster() {
     });
 
     document.getElementById("emptyTryoutsBtn")?.addEventListener("click", () => {
-      document.getElementById("tryouts")?.scrollIntoView({ behavior: "smooth" });
+      document.querySelector('a[data-main-tab="tryouts"]')?.click();
       document.getElementById("tryoutRoblox")?.focus();
     });
 
@@ -2443,19 +2443,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const homeSec = document.getElementById("home");
     const hubSec = document.getElementById("clan-hub");
+    const tryoutsSec = document.getElementById("tryouts");
     const announcementsSec = document.getElementById("announcements");
     const rosterSec = document.getElementById("roster");
     const membersOnlySec = document.getElementById("members-only");
     const shrineBackdrop = document.getElementById("shrineBackdrop");
 
     const isHub = mainId === "clan-hub";
-    const showBackdrop = isHub || mainId === "announcements" || mainId === "roster";
+    const showBackdrop = isHub || mainId === "announcements" || mainId === "roster" || mainId === "tryouts";
     if (homeSec) homeSec.hidden = !isHub;
     if (hubSec) hubSec.hidden = !isHub;
     if (subTabWrap) subTabWrap.hidden = !isHub;
     if (shrineBackdrop) {
       shrineBackdrop.hidden = !showBackdrop;
     }
+    if (tryoutsSec) tryoutsSec.hidden = mainId !== "tryouts";
     if (announcementsSec) announcementsSec.hidden = mainId !== "announcements";
     if (rosterSec) rosterSec.hidden = mainId !== "roster";
     if (membersOnlySec) membersOnlySec.hidden = mainId !== "members-only";
@@ -2516,7 +2518,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  document.querySelectorAll('a[href="#leadership"], a[href="#tryouts"], a[href="#about"]').forEach(link => {
+  document.querySelectorAll('a[href="#leadership"], a[href="#about"]').forEach(link => {
     if (link.classList.contains("sub-tab-pill")) return;
     link.addEventListener("click", e => {
       e.preventDefault();
@@ -2525,6 +2527,14 @@ document.addEventListener("DOMContentLoaded", () => {
         currentSubTab = id;
         activateMainTab("clan-hub");
       }
+    });
+  });
+
+  document.querySelectorAll('a[href="#tryouts"]').forEach(link => {
+    if (link.dataset.mainTab) return;
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      activateMainTab("tryouts");
     });
   });
 
