@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { signAdminToken } from "../functions/api/admin/verify.js";
+import { signAdminToken, verifyTotpAgainstSecret } from "../functions/api/admin/verify.js";
 import { onRequestPost as statePost } from "../functions/api/admin/state.js";
 import { onRequestPost as syncPost } from "../functions/api/sync.js";
 import { onRequestGet as profilesGet, onRequestPost as profilesPost } from "../functions/api/profiles.js";
@@ -248,4 +248,24 @@ test("sync.js updates member display name and @username by discord ID and profil
   assert.equal(kv._dump("profile:mike barnes").elo, null);
   assert.equal(kv._dump("profile:mike barnes").wins, null);
   assert.equal(kv._dump("profile:mike barnes").inGameRank, "");
+});
+
+test("verify.js supports raw Base32 and otpauth:// secrets", async () => {
+  const secret = "JBSWY3DPEHPK3PXP";
+  const keyBytes = new Uint8Array([72, 101, 108, 108, 111, 33, 222, 173, 190, 239]);
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const msg = new ArrayBuffer(8);
+  new DataView(msg).setUint32(4, counter, false);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+  const offset = sig[sig.length - 1] & 0x0f;
+  const bin = ((sig[offset] & 0x7f) << 24) |
+              ((sig[offset + 1] & 0xff) << 16) |
+              ((sig[offset + 2] & 0xff) << 8) |
+              (sig[offset + 3] & 0xff);
+  const code = String(bin % 1000000).padStart(6, "0");
+
+  assert.equal(await verifyTotpAgainstSecret(secret, code), true);
+  assert.equal(await verifyTotpAgainstSecret(`otpauth://totp/KachiX?secret=${secret}&issuer=KachiX`, code), true);
+  assert.equal(await verifyTotpAgainstSecret(secret, "000000"), false);
 });

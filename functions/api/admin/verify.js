@@ -15,9 +15,15 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function extractBase32Secret(raw) {
+  const str = String(raw || "").trim();
+  const uriMatch = str.match(/[?&]secret=([^&\s]+)/i);
+  return uriMatch ? decodeURIComponent(uriMatch[1]) : str;
+}
+
 function base32ToBytes(base32) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const clean = String(base32).toUpperCase().replace(/[^A-Z2-7]/g, "");
+  const clean = extractBase32Secret(base32).toUpperCase().replace(/[^A-Z2-7]/g, "");
   let bits = "";
   for (const ch of clean) {
     const idx = alphabet.indexOf(ch);
@@ -75,10 +81,13 @@ function isAllowedOrigin(request) {
 }
 
 export async function verifyTotpAgainstSecret(secretBase32, totp) {
-  if (!secretBase32 || !/^\d{6}$/.test(String(totp || "").trim())) return false;
+  const cleanTotp = String(totp || "").replace(/\s+/g, "");
+  if (!secretBase32 || !/^\d{6}$/.test(cleanTotp)) return false;
+  const keyBytes = base32ToBytes(secretBase32);
+  if (keyBytes.length === 0) return false;
   const step = Math.floor(Date.now() / 1000 / 30);
-  for (const delta of [-1, 0, 1]) {
-    if ((await computeTotpCode(secretBase32, step + delta)) === totp) {
+  for (const delta of [-2, -1, 0, 1, 2]) {
+    if ((await computeTotpCode(secretBase32, step + delta)) === cleanTotp) {
       return true;
     }
   }
@@ -189,7 +198,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  if (!(await constantTimeEqual(pin, env.ADMIN_PIN))) {
+  if (!(await constantTimeEqual(pin, String(env.ADMIN_PIN).trim()))) {
     await recordFailure();
     return jsonResponse({ ok: false, denied: true, error: "Invalid Admin PIN." }, 403);
   }

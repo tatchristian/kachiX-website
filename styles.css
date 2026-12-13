@@ -1165,11 +1165,10 @@ button {
 /* Authentic Competitive Duelist Specs Bar (Pass P2 Resolution) */
 .duelist-spec-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
+  padding: 10px 12px;
   margin: 10px 0 14px 0;
   background: rgba(18, 18, 26, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -1179,12 +1178,26 @@ button {
   font-size: 0.75rem;
 }
 
+.duelist-spec-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.duelist-spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .spec-stat {
   color: var(--color-text-secondary);
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .spec-label {
@@ -1194,18 +1207,27 @@ button {
 }
 
 .spec-badge {
-  font-size: 0.6875rem;
-  font-weight: 800;
-  padding: 4px 8px;
-  background: rgba(239, 35, 60, 0.15);
-  border: 1px solid rgba(239, 35, 60, 0.35);
-  color: #ff5c77;
-  border-radius: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  border-radius: 4px;
   letter-spacing: 0.03em;
-  max-width: 100%;
-  white-space: normal;
-  word-break: break-word;
-  line-height: 1.35;
+  line-height: 1.3;
+}
+
+.spec-badge-rank {
+  background: rgba(239, 35, 60, 0.16);
+  border-color: rgba(239, 35, 60, 0.42);
+  color: #ff6b81;
+}
+
+.spec-badge-qi {
+  background: rgba(239, 35, 60, 0.09);
+  border-color: rgba(239, 35, 60, 0.25);
+  color: #fda4af;
 }
 
 .stats-row {
@@ -5185,26 +5207,14 @@ body.wallpaper-mode .corner-music-player {
 
 .kx-profile-stats-box {
   display: grid;
-  grid-template-columns: auto repeat(4, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  margin-bottom: 14px;
-}
-
-.kx-stat-ring {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 3px solid #ef233c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.76rem;
-  font-weight: 700;
+  margin-bottom: 4px;
 }
 
 .kx-stat-col small {

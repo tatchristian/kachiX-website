@@ -127,6 +127,32 @@ function renderRobloxProfileButton(player, override) {
     </button>`;
 }
 
+function renderCardSpecBarHtml(player, override, govEntry, isLeaderStyle = false) {
+  const displayWeapon = override?.weapon || player.weapon || (isLeaderStyle ? "Lead" : "Main");
+  const rawBadge = govEntry ? govEntry.qiRank : (player.badge || (isLeaderStyle ? "Executive" : "Elite"));
+  const cleanQi = String(rawBadge).replace(/^Q-[A-Z0-9]+\s*\|\s*/i, "").trim();
+  const hasElo = override?.elo !== undefined && override?.elo !== null;
+  const hasWins = override?.wins !== undefined && override?.wins !== null;
+  const displayKd = hasElo ? `ELO ${override.elo}` : (hasWins ? `${Number(override.wins).toLocaleString()}W` : player.kd);
+  const displayWr = hasWins ? `${Number(override.wins).toLocaleString()}W` : player.winRate;
+  const rankChip = override?.inGameRank
+    ? `<span class="spec-badge spec-badge-rank">${escapeHtml(override.inGameRank)}</span>`
+    : "";
+  return `
+    <div class="duelist-spec-bar"${isLeaderStyle ? ' style="border-left-color: #ef233c;"' : ""}>
+      <div class="duelist-spec-stats">
+        <span class="spec-stat"><span class="spec-label">${isLeaderStyle ? "STAT" : "STAT"}</span> ${escapeHtml(displayKd)}</span>
+        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(displayWr)}</span>
+      </div>
+      <div class="duelist-spec-chips">
+        ${rankChip}
+        <span class="spec-badge">${escapeHtml(displayWeapon)}</span>
+        <span class="spec-badge spec-badge-qi">${escapeHtml(cleanQi)}</span>
+      </div>
+    </div>
+  `;
+}
+
 // Render Roster with Dynamic Filtering & Empty State (Pass 1 & Pass 2 Resolution)
 function renderRoster() {
   const rosterGrid = document.getElementById("rosterGrid");
@@ -220,13 +246,6 @@ function renderRoster() {
     const displayDivision = govEntry
       ? govEntry.qiRank.split(" | ")[0]
       : player.division;
-    const displayBadge = govEntry ? govEntry.qiRank : (player.badge || "Elite");
-    const displayWeapon = override?.weapon || player.weapon || "Main";
-    const hasElo = override?.elo !== undefined && override?.elo !== null;
-    const hasWins = override?.wins !== undefined && override?.wins !== null;
-    const displayKd = hasElo ? `ELO ${override.elo}` : (hasWins ? `${Number(override.wins).toLocaleString()}W` : player.kd);
-    const displayWr = hasWins ? `${Number(override.wins).toLocaleString()}W` : player.winRate;
-    const displayRankTag = override?.inGameRank ? `${override.inGameRank} | ` : "";
     return `
     <article class="glass-panel player-card card-cascade" data-player-id="${player.id}" data-player-name="${escapeHtml(player.name)}" style="animation-delay: ${idx * 65}ms;">
       ${renderCardBannerHtml(player, override)}
@@ -241,11 +260,7 @@ function renderRoster() {
         </div>
       </div>
 
-      <div class="duelist-spec-bar">
-        <span class="spec-stat"><span class="spec-label">STAT</span> ${escapeHtml(displayKd)}</span>
-        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(displayWr)}</span>
-        <span class="spec-badge">${escapeHtml(displayRankTag)}${escapeHtml(displayWeapon)} | ${escapeHtml(displayBadge)}</span>
-      </div>
+      ${renderCardSpecBarHtml(player, override, govEntry, false)}
 
       <div class="card-bottom">
         <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(displayDiscord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle: ${escapeHtml(displayDiscord)}">
@@ -273,6 +288,8 @@ function renderLeadership() {
     const override = typeof getPlayerProfileOverride === "function"
       ? getPlayerProfileOverride(player)
       : null;
+    const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
+    const govEntry = govMap[String(player?.id || "")] || govMap[String(player?.name || "").toLowerCase()] || null;
     const session = typeof getAuthSession === "function" ? getAuthSession() : null;
     const isSameSession = session && (
       (session.discordId && String(player?.id || "") === String(session.discordId)) ||
@@ -282,7 +299,6 @@ function renderLeadership() {
       isSameSession && session.discordUsername
         ? `@${session.discordUsername}`
         : player.discord;
-    const displayWeapon = override?.weapon || player.weapon || "Lead";
     return `
     <article class="glass-panel player-card card-cascade" data-player-name="${escapeHtml(player.name)}" style="border-top: 3px solid var(--color-brand-crimson); animation-delay: ${idx * 90}ms;">
       ${renderCardBannerHtml(player, override)}
@@ -297,11 +313,7 @@ function renderLeadership() {
         </div>
       </div>
 
-      <div class="duelist-spec-bar" style="border-left-color: #ef233c;">
-        <span class="spec-stat"><span class="spec-label">KD</span> ${escapeHtml(player.kd)}</span>
-        <span class="spec-stat"><span class="spec-label">WR</span> ${escapeHtml(player.winRate)}</span>
-        <span class="spec-badge" style="background: rgba(239, 35, 60, 0.25); border-color: #ff4d6d; color: #ffffff;">${escapeHtml(displayWeapon)} | ${escapeHtml(player.badge || 'Executive')}</span>
-      </div>
+      ${renderCardSpecBarHtml(player, override, govEntry, true)}
 
       <div class="card-bottom">
         <button class="discord-chip copy-discord-btn" data-discord="${escapeHtml(displayDiscord)}" aria-label="Copy ${escapeHtml(player.name)}'s Discord handle">
@@ -1754,7 +1766,6 @@ function setupMemberAuthAndProfiles() {
   const profileWeaponPill = document.getElementById("profileWeaponPill");
   const profileTierPill = document.getElementById("profileTierPill");
   const profileLinkedPill = document.getElementById("profileLinkedPill");
-  const profileWinrateVal = document.getElementById("profileWinrateVal");
   const profileEloVal = document.getElementById("profileEloVal");
   const profileRecordVal = document.getElementById("profileRecordVal");
   const profileStreakVal = document.getElementById("profileStreakVal");
@@ -1897,9 +1908,6 @@ function setupMemberAuthAndProfiles() {
     profileLinkedPill.textContent = session?.provider ? `${session.provider.toUpperCase()} LINKED` : "LOCAL SESSION";
 
     const hasWins = overrides.wins !== undefined && overrides.wins !== null;
-    profileWinrateVal.textContent = hasWins
-      ? `${Number(overrides.wins).toLocaleString()}W`
-      : (playerObj?.winRate && playerObj.winRate !== "-" ? playerObj.winRate : "—");
     profileEloVal.textContent = overrides.elo !== undefined && overrides.elo !== null
       ? String(overrides.elo)
       : (playerObj?.elo !== undefined ? String(playerObj.elo) : "—");
@@ -3527,7 +3535,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
-          triggerDeniedFeedback(admin2faSubmitBtn, admin2faError, "Denied: Invalid Admin PIN or Google Authenticator code.");
+          triggerDeniedFeedback(
+            admin2faSubmitBtn,
+            admin2faError,
+            data.error || "Denied: Invalid Admin PIN or Google Authenticator code."
+          );
           return;
         }
         adminSessionToken = data.token || "";
