@@ -2273,9 +2273,17 @@ function setupMemberAuthAndProfiles() {
           if (data.qiRank) {
             try {
               const overrides = JSON.parse(localStorage.getItem("kachix_admin_roles") || "{}") || {};
-              const key = data.username.trim().toLowerCase();
-              const prev = overrides[key] || {};
-              overrides[key] = { staffRole: prev.staffRole || (data.role === "Founder" ? "Leader" : "Member"), qiRank: data.qiRank };
+              const nameKey = data.username.trim().toLowerCase();
+              const idKey = data.discordId ? String(data.discordId) : nameKey;
+              const prev = overrides[idKey] || overrides[nameKey] || {};
+              if (idKey !== nameKey && overrides[nameKey]) delete overrides[nameKey];
+              overrides[idKey] = {
+                id: data.discordId || prev.id || "",
+                name: data.username,
+                discord: data.discordUsername ? `@${data.discordUsername}` : (prev.discord || ""),
+                staffRole: prev.staffRole || (data.role === "Founder" ? "Leader" : "Member"),
+                qiRank: data.qiRank
+              };
               localStorage.setItem("kachix_admin_roles", JSON.stringify(overrides));
             } catch {}
           }
@@ -3698,7 +3706,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const row = e.target.closest(".kx-admin-row");
     if (!row || !adminMemberInput) return;
-    adminMemberInput.value = row.dataset.member || "";
+    const memberName = row.dataset.member || "";
+    adminMemberInput.value = memberName;
+    const match = (typeof ROSTER_DATA !== "undefined" ? ROSTER_DATA : []).find(
+      p => p.name.toLowerCase() === memberName.toLowerCase()
+    );
+    if (match) {
+      if (adminQiRankSelect && match.badge) {
+        const hasOpt = Array.from(adminQiRankSelect.options).some(o => o.value === match.badge);
+        if (hasOpt) adminQiRankSelect.value = match.badge;
+      }
+      if (adminStaffRoleSelect && match.role) {
+        const staffPart = String(match.role).split(" | ")[0].trim();
+        const hasRole = Array.from(adminStaffRoleSelect.options).some(o => o.value === staffPart);
+        if (hasRole) adminStaffRoleSelect.value = staffPart;
+      }
+    }
   });
 
   adminForm?.addEventListener("submit", e => {
@@ -3713,8 +3736,41 @@ document.addEventListener("DOMContentLoaded", () => {
     const qiRank = adminQiRankSelect?.value || "Q-4 | QI-Awakening";
     const staffRole = adminStaffRoleSelect?.value || "Member";
 
+    const nameLower = memberName.toLowerCase();
+    const matchedPlayer = (typeof ROSTER_DATA !== "undefined" ? ROSTER_DATA : []).find(
+      p => String(p.name || "").trim().toLowerCase() === nameLower ||
+        String(p.discord || "").trim().toLowerCase() === `@${nameLower.replace(/^@+/, "")}`
+    );
+    const matchedId = /^\d{15,20}$/.test(String(matchedPlayer?.id || "")) ? String(matchedPlayer.id) : "";
+
     const overrides = getAdminRoleOverrides();
-    overrides[memberName.toLowerCase()] = { qiRank, staffRole };
+    let existingIdKey = matchedId;
+    let prevEntry = matchedId ? overrides[matchedId] : null;
+    for (const [k, ev] of Object.entries(overrides)) {
+      const kLow = k.toLowerCase();
+      const evNameLow = String(ev?.name || "").trim().toLowerCase();
+      const evId = String(ev?.id || "");
+      const sameMember =
+        (matchedId && (k === matchedId || evId === matchedId)) ||
+        kLow === nameLower ||
+        (evNameLow && evNameLow === nameLower);
+      if (sameMember) {
+        if (!existingIdKey && /^\d{15,20}$/.test(k)) existingIdKey = k;
+        if (!existingIdKey && /^\d{15,20}$/.test(evId)) existingIdKey = evId;
+        if (!prevEntry) prevEntry = ev;
+        delete overrides[k];
+      }
+    }
+
+    const targetKey = existingIdKey || nameLower;
+    overrides[targetKey] = {
+      ...(prevEntry && typeof prevEntry === "object" ? prevEntry : {}),
+      ...(existingIdKey ? { id: existingIdKey } : {}),
+      name: matchedPlayer?.name || prevEntry?.name || memberName,
+      discord: matchedPlayer?.discord || prevEntry?.discord || "",
+      qiRank,
+      staffRole
+    };
     localStorage.setItem(KACHIX_ADMIN_ROLES_KEY, JSON.stringify(overrides));
 
     applyAdminRoleOverrides();

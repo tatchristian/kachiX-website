@@ -109,7 +109,8 @@ export async function onRequestPost(context) {
       : (subLower === "kachi" || subLower === "shadows"));
 
   const preGov = (await env.KACHIX_DATA.get("admin_governance", "json")) || {};
-  const callerStaff = String(preGov?.roleOverrides?.[subLower]?.staffRole || "").toLowerCase();
+  const callerEntry = preGov?.roleOverrides?.[String(session.discordId || "")] || preGov?.roleOverrides?.[subLower] || {};
+  const callerStaff = String(callerEntry?.staffRole || "").toLowerCase();
   const isAdminSession = session.role !== "member";
   const isPromotedStaff = callerStaff === "leader" || callerStaff === "co-leader" || callerStaff === "officer";
 
