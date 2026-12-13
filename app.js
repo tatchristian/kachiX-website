@@ -29,14 +29,23 @@ document.addEventListener("DOMContentLoaded", () => {
   setupEventListeners();
 });
 
+function wrapAvatarWithFallback(player, override, fallbackHtml) {
+  if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
+    return `
+      <div style="position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;">
+        ${fallbackHtml}
+        <img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.remove()">
+      </div>
+    `;
+  }
+  return fallbackHtml;
+}
+
 // Stylized Roblox Duelist Avatar Generator (Pass 6 Spec: Distinct per player, zero repetitive logos)
 function getDuelistAvatarHtml(player) {
   const override = typeof getPlayerProfileOverride === "function"
     ? getPlayerProfileOverride(player)
     : null;
-  if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
-    return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
-  }
   const initials = player.name.slice(0, 2).toUpperCase();
   
   // Tactical visor and accent colors customized per Dueling Grounds squad
@@ -51,7 +60,7 @@ function getDuelistAvatarHtml(player) {
   
   const accent = divisionAccents[player.division] || divisionAccents["Q-S"];
   
-  return `
+  const svgHtml = `
     <div class="avatar-duelist-box">
       <svg class="player-avatar-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${escapeHtml(player.name)} avatar">
         <!-- Roblox Classic Blocky Torso -->
@@ -71,6 +80,7 @@ function getDuelistAvatarHtml(player) {
       <span class="avatar-initials-pill">${initials}</span>
     </div>
   `;
+  return wrapAvatarWithFallback(player, override, svgHtml);
 }
 
 // Stylized Leadership Avatar Generator (Founder & Co-Leader Special Grade)
@@ -78,11 +88,8 @@ function getLeaderAvatarHtml(player) {
   const override = typeof getPlayerProfileOverride === "function"
     ? getPlayerProfileOverride(player)
     : null;
-  if (override?.avatar && /^(assets\/|https:\/\/|data:image\/)/i.test(override.avatar)) {
-    return `<img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">`;
-  }
   const initials = player.name.slice(0, 2).toUpperCase();
-  return `
+  const svgHtml = `
     <div class="avatar-duelist-box leader-avatar-box">
       <svg class="player-avatar-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${escapeHtml(player.name)} avatar">
         <!-- Sovereign Clan Crest Crown -->
@@ -103,12 +110,13 @@ function getLeaderAvatarHtml(player) {
       <span class="avatar-initials-pill leader-pill">${initials}</span>
     </div>
   `;
+  return wrapAvatarWithFallback(player, override, svgHtml);
 }
 
 function renderCardBannerHtml(player, override) {
   const raw = String(override?.banner || "").trim();
   if (!raw || !/^(assets\/|https:\/\/|data:image\/)/i.test(raw)) return "";
-  return `<div class="player-card-banner"><img src="${escapeHtml(raw)}" alt="${escapeHtml(player.name)} banner" loading="lazy"></div>`;
+  return `<div class="player-card-banner"><img src="${escapeHtml(raw)}" alt="${escapeHtml(player.name)} banner" loading="lazy" onerror="this.parentElement.remove()"></div>`;
 }
 
 function renderRobloxProfileButton(player, override) {
@@ -1524,6 +1532,20 @@ function isSafeHttpsUrl(raw) {
   }
 }
 
+function validateCustomImageUrl(raw, label) {
+  if (!raw) return null;
+  if (!isSafeHttpsUrl(raw)) {
+    return `Denied: ${label} URL must start with https://.`;
+  }
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    if (host === "cdn.discordapp.com" || host === "media.discordapp.net") {
+      return `Denied: Discord ${label.toLowerCase()} links expire after 24 hours. Save the image and use Upload / Library instead.`;
+    }
+  } catch {}
+  return null;
+}
+
 async function validateAndSanitizeImageFile(file, maxDim = 800) {
   const MAX_BYTES = 2 * 1024 * 1024;
   if (file.size > MAX_BYTES) {
@@ -1890,6 +1912,8 @@ function setupMemberAuthAndProfiles() {
     const statusText = overrides.status || "Verified blade of KachiX.";
     const weaponText = overrides.weapon || playerObj?.weapon || "Void Katana";
 
+    profileBannerImg.onerror = () => { profileBannerImg.src = BANNER_PRESETS["crimson-shrine"]; };
+    profileAvatarImg.onerror = () => { profileAvatarImg.src = AVATAR_PRESETS["crest"]; };
     profileBannerImg.src = bannerSrc;
     profileAvatarImg.src = avatarSrc;
     profileRankPill.textContent = `${(playerObj?.badge || "RANK #01").toUpperCase()} | CURRENT ERA`;
@@ -2069,8 +2093,14 @@ function setupMemberAuthAndProfiles() {
 
     vaultDraftBanner = banner;
     vaultDraftAvatar = avatar;
-    if (vaultBannerPreview) vaultBannerPreview.src = banner;
-    if (vaultAvatarPreview) vaultAvatarPreview.src = avatar;
+    if (vaultBannerPreview) {
+      vaultBannerPreview.onerror = () => { vaultBannerPreview.src = BANNER_PRESETS["crimson-shrine"]; };
+      vaultBannerPreview.src = banner;
+    }
+    if (vaultAvatarPreview) {
+      vaultAvatarPreview.onerror = () => { vaultAvatarPreview.src = AVATAR_PRESETS["crest"]; };
+      vaultAvatarPreview.src = avatar;
+    }
     const govMap = typeof getAdminRoleOverrides === "function" ? getAdminRoleOverrides() : {};
     const govOverride = govMap[String(session.discordId || "")] || govMap[session.username.toLowerCase()] || null;
     const displayRole = govOverride
@@ -2180,12 +2210,14 @@ function setupMemberAuthAndProfiles() {
     const rawBannerUrl = (vaultBannerUrl?.value || "").trim();
     const rawAvatarUrl = (vaultAvatarUrl?.value || "").trim();
 
-    if (rawBannerUrl && !isSafeHttpsUrl(rawBannerUrl)) {
-      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Banner URL must start with https://.");
+    const bannerUrlErr = validateCustomImageUrl(rawBannerUrl, "Banner");
+    if (bannerUrlErr) {
+      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, bannerUrlErr);
       return;
     }
-    if (rawAvatarUrl && !isSafeHttpsUrl(rawAvatarUrl)) {
-      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, "Denied: Avatar URL must start with https://.");
+    const avatarUrlErr = validateCustomImageUrl(rawAvatarUrl, "Avatar");
+    if (avatarUrlErr) {
+      triggerDeniedFeedback(vaultSaveProfileBtn, vaultEditorError, avatarUrlErr);
       return;
     }
 
@@ -2418,12 +2450,14 @@ function setupMemberAuthAndProfiles() {
     const rawBannerUrl = (editBannerUrl.value || "").trim();
     const rawAvatarUrl = (editAvatarUrl.value || "").trim();
 
-    if (rawBannerUrl && !isSafeHttpsUrl(rawBannerUrl)) {
-      triggerDeniedFeedback(profileSaveBtn, profileEditorError, "Denied: Banner URL must start with https://.");
+    const bannerUrlErr = validateCustomImageUrl(rawBannerUrl, "Banner");
+    if (bannerUrlErr) {
+      triggerDeniedFeedback(profileSaveBtn, profileEditorError, bannerUrlErr);
       return;
     }
-    if (rawAvatarUrl && !isSafeHttpsUrl(rawAvatarUrl)) {
-      triggerDeniedFeedback(profileSaveBtn, profileEditorError, "Denied: Avatar URL must start with https://.");
+    const avatarUrlErr = validateCustomImageUrl(rawAvatarUrl, "Avatar");
+    if (avatarUrlErr) {
+      triggerDeniedFeedback(profileSaveBtn, profileEditorError, avatarUrlErr);
       return;
     }
 
