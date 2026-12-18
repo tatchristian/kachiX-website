@@ -39,6 +39,16 @@ function isAllowedOrigin(request) {
   }
 }
 
+const ALLOWED_SVG_PRESETS = new Set([
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4a0815"/><stop offset="55%" stop-color="#14070b"/><stop offset="100%" stop-color="#07070a"/></linearGradient></defs><rect width="800" height="240" fill="url(#g)"/><circle cx="640" cy="70" r="90" fill="#ef233c" opacity="0.22"/></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#12131c"/><stop offset="100%" stop-color="#050508"/></linearGradient></defs><rect width="800" height="240" fill="url(#g)"/><path d="M0 190 L800 90 L800 240 L0 240 Z" fill="#ef233c" opacity="0.12"/></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><rect width="800" height="240" fill="#09070b"/><circle cx="400" cy="110" r="78" fill="#ef233c" opacity="0.35"/><circle cx="400" cy="110" r="64" fill="#09070b"/></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0b0c12"/><stop offset="50%" stop-color="#1e1b24"/><stop offset="100%" stop-color="#0b0c12"/></linearGradient></defs><rect width="800" height="240" fill="url(#g)"/><line x1="80" y1="210" x2="720" y2="30" stroke="#ef233c" stroke-width="3" opacity="0.55"/></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#16070c"/><circle cx="60" cy="60" r="42" fill="#ef233c" opacity="0.25"/><text x="60" y="72" text-anchor="middle" fill="#ff6b7d" font-size="44" font-family="sans-serif" font-weight="bold">鬼</text></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#090a10"/><circle cx="60" cy="60" r="42" fill="#ffffff" opacity="0.08"/><text x="60" y="72" text-anchor="middle" fill="#e4e4e7" font-size="44" font-family="sans-serif" font-weight="bold">剣</text></svg>'),
+  "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#151008"/><circle cx="60" cy="60" r="42" fill="#f59e0b" opacity="0.22"/><text x="60" y="72" text-anchor="middle" fill="#fbbf24" font-size="44" font-family="sans-serif" font-weight="bold">創</text></svg>')
+]);
+
 function sanitizeImageValue(val) {
   const s = String(val || "").trim();
   if (!s || s.length > MAX_IMAGE_CHARS) return null;
@@ -46,7 +56,7 @@ function sanitizeImageValue(val) {
     s.startsWith("assets/") ||
     /^https:\/\/[a-z0-9.-]+/i.test(s) ||
     /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s) ||
-    s.startsWith("data:image/svg+xml;utf8,")
+    ALLOWED_SVG_PRESETS.has(s)
   ) {
     return s;
   }
@@ -150,7 +160,7 @@ export async function onRequestPost(context) {
   if (isBotAuth) {
     session = { sub: "", role: "bot", isFounder: false };
   } else {
-    const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+    const tokenSecret = env.ADMIN_SESSION_SECRET || env.DISCORD_BOT_TOKEN;
     if (!tokenSecret) {
       return jsonResponse({ ok: false, error: "Profile storage not configured." }, 503);
     }

@@ -198,7 +198,7 @@ async function verifyGuildMemberAndIssueToken(env, discordUserId, fallbackName =
     }
   }
 
-  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+  const tokenSecret = env.ADMIN_SESSION_SECRET || env.DISCORD_BOT_TOKEN;
   const token = tokenSecret
     ? await signAdminToken({ sub: username, discordId: String(discordUserId), isFounder, role: "member", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }, tokenSecret)
     : "";

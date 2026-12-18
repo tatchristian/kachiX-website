@@ -74,7 +74,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Forbidden origin." }, 403);
   }
 
-  const tokenSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
+  const tokenSecret = env.ADMIN_SESSION_SECRET || env.DISCORD_BOT_TOKEN;
   if (!tokenSecret) {
     return jsonResponse({ ok: false, error: "Admin auth env vars not configured." }, 503);
   }
@@ -114,8 +114,12 @@ export async function onRequestPost(context) {
   const isAdminSession = session.role !== "member";
   const isPromotedStaff = callerStaff === "leader" || callerStaff === "co-leader" || callerStaff === "officer";
 
-  if (!isFounder && !isAdminSession && !isPromotedStaff) {
-    return jsonResponse({ ok: false, denied: true, error: "Admin or staff authorization required." }, 403);
+  if (action === "pinAnnouncement") {
+    if (!isFounder && !isAdminSession && !isPromotedStaff) {
+      return jsonResponse({ ok: false, denied: true, error: "Staff or admin authorization required." }, 403);
+    }
+  } else if (!isFounder && !isAdminSession) {
+    return jsonResponse({ ok: false, denied: true, error: "Founder or Admin Panel 2FA authorization required." }, 403);
   }
 
   if (action === "saveRosterGovernance") {
@@ -235,8 +239,11 @@ export async function onRequestPost(context) {
       return jsonResponse({ ok: false, denied: true, error: "Founder verification failed. Enter Kachi's live Authenticator code." }, 403);
     }
 
+    if (!env.ADMIN_TOTP_SECRET) {
+      return jsonResponse({ ok: false, error: "ADMIN_TOTP_SECRET is not configured." }, 503);
+    }
     const reg = (await env.KACHIX_DATA.get("admin_2fa_registry", "json")) || {
-      Kachi: env.ADMIN_TOTP_SECRET || "KACHIX2FASECRET7"
+      Kachi: env.ADMIN_TOTP_SECRET
     };
     const subAction = String(body?.subAction || "list");
     const targetName = String(body?.name || "").trim().slice(0, 48);

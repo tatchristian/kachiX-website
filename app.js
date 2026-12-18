@@ -34,7 +34,7 @@ function wrapAvatarWithFallback(player, override, fallbackHtml) {
     return `
       <div style="position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;">
         ${fallbackHtml}
-        <img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.remove()">
+        <img src="${escapeHtml(override.avatar)}" alt="${escapeHtml(player.name)} avatar" data-kx-fallback="avatar" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">
       </div>
     `;
   }
@@ -116,8 +116,20 @@ function getLeaderAvatarHtml(player) {
 function renderCardBannerHtml(player, override) {
   const raw = String(override?.banner || "").trim();
   if (!raw || !/^(assets\/|https:\/\/|data:image\/)/i.test(raw)) return "";
-  return `<div class="player-card-banner"><img src="${escapeHtml(raw)}" alt="${escapeHtml(player.name)} banner" loading="lazy" onerror="this.parentElement.remove()"></div>`;
+  return `<div class="player-card-banner"><img src="${escapeHtml(raw)}" alt="${escapeHtml(player.name)} banner" loading="lazy" data-kx-fallback="banner"></div>`;
 }
+
+// CSP-safe capture error handler for dynamically rendered card avatars and banners
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const kind = img.dataset.kxFallback;
+  if (kind === "avatar") {
+    img.remove();
+  } else if (kind === "banner") {
+    img.parentElement?.remove();
+  }
+}, true);
 
 function renderRobloxProfileButton(player, override) {
   const rawUrl = String(override?.robloxUrl || player?.robloxUrl || "").trim();

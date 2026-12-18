@@ -235,12 +235,15 @@ export async function onRequestPost(context) {
   const discordId = String(body?.discordId || "").replace(/[^0-9]/g, "").slice(0, 20);
   let isFounder = false;
   const memberToken = String(body?.memberToken || "").trim();
+  const signingSecret = env.ADMIN_SESSION_SECRET || env.DISCORD_BOT_TOKEN;
+  if (!signingSecret) {
+    return jsonResponse({ ok: false, error: "Session signing secret not configured." }, 503);
+  }
   if (memberToken) {
-    const memberSecret = env.ADMIN_SESSION_SECRET || env.ADMIN_PIN || env.DISCORD_BOT_TOKEN;
-    const memberSession = await verifyAdminToken(memberToken, memberSecret);
+    const memberSession = await verifyAdminToken(memberToken, signingSecret);
     if (memberSession?.isFounder) isFounder = true;
   }
-  const token = await signAdminToken({ sub, discordId, isFounder, exp: expiresAt }, env.ADMIN_SESSION_SECRET || env.ADMIN_PIN);
+  const token = await signAdminToken({ sub, discordId, isFounder, exp: expiresAt }, signingSecret);
 
   return jsonResponse({ ok: true, token, expiresAt }, 200);
 }
